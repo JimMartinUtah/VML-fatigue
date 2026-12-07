@@ -7,7 +7,7 @@ from shiny import reactive
 from shiny.express import input, output, render, ui, output_args
 
 # Text for the "Instructions" tab
-INSTRUCTIONS_HTML = '<div class="vml-instructions">\n<h3>How to use this version of the Virtual Muscle Lab</h3>\n<p>This version simulates a muscle that is lengthened and shortened sinusoidally (a work-loop\nexperiment) and lets you compare a <b>rested baseline</b> muscle with a <b>fatigued</b> muscle\nthat has a lower maximum isometric force and slower deactivation. Its main use is to ask:\n<i>how much more activation does the fatigued muscle need to produce the same mean power?</i></p>\n<p>The app runs entirely in your web browser. The first load can take 10&ndash;30 seconds while\nPython starts up; after that, changes update within a few seconds.</p>\n\n<h4>Step 1. Set up the baseline muscle (left sidebar)</h4>\n<ol>\n<li><b>Onset and Offset (% of cycle)</b>: when excitation switches on and off within each cycle\n(0.1% steps). These matter only when optimization is off (Step 3).</li>\n<li><b>Excursion amplitude (mm)</b> and <b>Cycle frequency (Hz)</b>: the size and rate of the\nimposed length change.</li>\n<li><b>Muscle properties</b>: optimal length (m), max isometric force (N), max shortening velocity\n(fiber lengths/s), force-velocity curvature, and activation and deactivation time constants (ms).</li>\n<li><b>Activation level (0&ndash;1)</b>: the level of excitation while the muscle is "on"\n(1 = maximal). The slider moves in 0.01 steps.</li>\n</ol>\n\n<h4>Step 2. Set up the fatigued muscle</h4>\n<ol>\n<li>"Add fatigued condition" is on by default.</li>\n<li>Enter the <b>Fatigued max isometric force (N)</b> and <b>Fatigued deactivation time (ms)</b>.\nEvery other setting is shared with the baseline muscle.</li>\n<li>With <b>Match baseline mean power</b> checked (the default), the app automatically finds the\nfatigued activation that gives the same mean power as the baseline. A green line under the box\nreports the fatigued activation and how it compares with baseline (percent difference and ratio).\nIf the line is red, the fatigued muscle cannot reach the baseline power even at full activation;\nit then shows the closest it can get.</li>\n<li>Uncheck "Match baseline mean power" to set the fatigued activation yourself with its own slider.</li>\n</ol>\n\n<h4>Step 3. Optimize onset and offset</h4>\n<ol>\n<li>"Optimize Onset/Offset" is checked by default. For each condition, the app finds the onset and\noffset (to 0.1% of cycle) that maximize net work at that condition\'s activation level.</li>\n<li>The optimized onset and offset for both conditions are listed in the small table at the bottom\nof the page.</li>\n<li>If you uncheck it, both conditions use the Onset and Offset sliders instead.</li>\n</ol>\n\n<h4>Step 4. Pick a target power (optional)</h4>\n<ol>\n<li>Under "Find activation for a target power", type a mean power in watts and click\n<b>Find activation</b>.</li>\n<li>The app finds the baseline activation that produces that power and moves the slider there.\nThe fatigued condition then re-matches automatically.</li>\n<li>The slider shows the value rounded to 0.01; a blue note confirms the exact value being used\n(e.g., 0.652). Moving the slider yourself returns control to the slider.</li>\n<li>If the target is out of reach, a red message gives the range of power that is possible.</li>\n</ol>\n\n<h4>Step 5. Read the results</h4>\n<ul>\n<li><b>Work Loop tab</b>: force vs. excursion for the optimized baseline (solid blue) and optimized\nfatigued (dashed green) conditions. Arrows show the direction of travel.</li>\n<li><b>Results table</b> (below the work loop): total, positive and negative work (J) and mean,\npositive and negative power (W), plus the activation level used for each column:\n  <ul>\n  <li><i>FV, FL, and FT</i>: full model at the Onset/Offset slider settings.</li>\n  <li><i>FV and FT</i>: same, with the force-length effect turned off.</li>\n  <li><i>FV and FL</i>: instantaneous activation and deactivation, active only during shortening\n  (25&ndash;75% of cycle).</li>\n  <li><i>F-V Only</i>: same as FV and FL, with the force-length effect turned off.</li>\n  <li><i>Optimized</i> / <i>Fatigued optimized</i>: the two conditions at their optimized onset/offset.\n  These are the ones that are matched for power.</li>\n  <li><i>Fatigued</i>: fatigued muscle at the Onset/Offset slider settings.</li>\n  </ul></li>\n<li><b>Interactive Workloop tab</b>: click on the force plot to reveal the cycle up to that point,\nso you can follow the work loop as it is traced out.</li>\n<li><b>Force-Velocity tab</b>: the muscle\'s force-velocity and power-velocity curves, with the range of\nvelocities reached in the current cycle shaded.</li>\n</ul>\n\n<h4>Step 6. Export the data</h4>\n<ul>\n<li><b>Download spreadsheet (.xlsx)</b>: one Excel file with two tabs. "Time series" has one row per\ntime step (0&ndash;125% of cycle) with position, velocity, and, for every column in the results\ntable, excitation, activation, force and power. "Settings &amp; summary" lists every setting\n(including exact activation levels and optimized onset/offset) and the results table.</li>\n<li><b>Time series (CSV)</b> and <b>Settings &amp; summary (CSV)</b>: the same data as separate files\nthat open directly in Excel.</li>\n<li>File names include the frequency, excursion and activation levels, so runs don\'t overwrite each other.</li>\n</ul>\n\n<h4>Notes on the model</h4>\n<ul>\n<li>Each simulation covers 125% of a cycle so that force has time to decay after deactivation.\nWork and mean power are computed over that whole window, with mean power = net work &times; cycle\nfrequency. The values in the time series add up to the values in the table.</li>\n<li>Maximum shortening velocity scales with activation in this model (at activation 0.4 it is 70% of\nthe maximum), so power falls faster at low activation than force alone would suggest.</li>\n<li>Velocity is positive during shortening and negative during lengthening; negative work means the\nmuscle is absorbing energy while being stretched.</li>\n</ul>\n</div>\n'
+INSTRUCTIONS_HTML = '<div class="vml-instructions">\n<h3>How to use this version of the Virtual Muscle Lab</h3>\n<p>This version simulates a muscle that is lengthened and shortened sinusoidally (a work-loop\nexperiment) and lets you compare a <b>rested baseline</b> muscle with a <b>fatigued</b> muscle\nthat has a lower maximum isometric force and slower deactivation. Its main use is to ask:\n<i>how much more activation does the fatigued muscle need to produce the same mean power?</i></p>\n<p>The app runs entirely in your web browser. The first load can take 10&ndash;30 seconds while\nPython starts up; after that, changes update within a few seconds.</p>\n\n<h4>Step 1. Set up the baseline muscle (left sidebar)</h4>\n<ol>\n<li><b>Muscle model</b>: choose the model at the top of the sidebar (see "The muscle models" below).\nThe default is the full Thelen (2003) model with a compliant tendon, as described by Chand John.\nFor that model, enter the <b>Tendon slack length (m)</b> (default 0.157 m, for vastus lateralis).</li>\n<li><b>Onset and Offset (% of cycle)</b>: when excitation switches on and off within each cycle\n(0.1% steps). These matter only when optimization is off (Step 3).</li>\n<li><b>Excursion amplitude (mm)</b> and <b>Cycle frequency (Hz)</b>: the size and rate of the\nimposed length change. In the Thelen models this is applied to the whole muscle-tendon unit; with\na compliant tendon, the tendon takes up part of it.</li>\n<li><b>Muscle properties</b>: optimal length (m), max isometric force (N), max shortening velocity\n(fiber lengths/s), force-velocity curvature, and activation and deactivation time constants (ms).</li>\n<li><b>Activation level (0&ndash;1)</b>: the level of excitation while the muscle is "on"\n(1 = maximal). The slider moves in 0.01 steps.</li>\n</ol>\n\n<h4>Step 2. Set up the fatigued muscle</h4>\n<ol>\n<li>"Add fatigued condition" is on by default.</li>\n<li>Enter the <b>Fatigued max isometric force (N)</b> and <b>Fatigued deactivation time (ms)</b>.\nEvery other setting is shared with the baseline muscle.</li>\n<li>With <b>Match baseline mean power</b> checked (the default), the app automatically finds the\nfatigued activation that gives the same mean power as the baseline. A green line under the box\nreports the fatigued activation and how it compares with baseline (percent difference and ratio).\nIf the line is red, the fatigued muscle cannot reach the baseline power even at full activation;\nit then shows the closest it can get.</li>\n<li>Uncheck "Match baseline mean power" to set the fatigued activation yourself with its own slider.</li>\n</ol>\n\n<h4>Step 3. Optimize onset and offset</h4>\n<ol>\n<li>"Optimize Onset/Offset" is checked by default. For each condition, the app finds the onset and\noffset (to 0.1% of cycle) that maximize net work at that condition\'s activation level.</li>\n<li>The optimized onset and offset for both conditions are listed in the small table at the bottom\nof the page.</li>\n<li>If you uncheck it, both conditions use the Onset and Offset sliders instead.</li>\n</ol>\n\n<h4>Step 4. Pick a target power (optional)</h4>\n<ol>\n<li>Under "Find activation for a target power", type a mean power in watts and click\n<b>Find activation</b>.</li>\n<li>The app finds the baseline activation that produces that power and moves the slider there.\nThe fatigued condition then re-matches automatically.</li>\n<li>The slider shows the value rounded to 0.01; a blue note confirms the exact value being used\n(e.g., 0.652). Moving the slider yourself returns control to the slider.</li>\n<li>If the target is out of reach, a red message gives the range of power that is possible.</li>\n</ol>\n\n<h4>Step 5. Read the results</h4>\n<ul>\n<li><b>Work Loop tab</b>: force vs. excursion for the optimized baseline (solid blue) and optimized\nfatigued (dashed green) conditions. Arrows show the direction of travel.</li>\n<li><b>Results table</b> (below the work loop): total, positive and negative work (J) and mean,\npositive and negative power (W), plus the activation level used for each column:\n  <ul>\n  <li><i>FV, FL, and FT</i>: full model at the Onset/Offset slider settings.</li>\n  <li><i>FV and FT</i>: same, with the force-length effect turned off.</li>\n  <li><i>FV and FL</i>: instantaneous activation and deactivation, active only during shortening\n  (25&ndash;75% of cycle).</li>\n  <li><i>F-V Only</i>: same as FV and FL, with the force-length effect turned off.</li>\n  <li><i>Optimized</i> / <i>Fatigued optimized</i>: the two conditions at their optimized onset/offset.\n  These are the ones that are matched for power.</li>\n  <li><i>Fatigued</i>: fatigued muscle at the Onset/Offset slider settings.</li>\n  </ul></li>\n<li><b>Interactive Workloop tab</b>: click on the force plot to reveal the cycle up to that point,\nso you can follow the work loop as it is traced out.</li>\n<li><b>Force-Velocity tab</b>: the muscle\'s force-velocity and power-velocity curves, with the range of\nvelocities reached in the current cycle shaded.</li>\n</ul>\n\n<h4>Step 6. Export the data</h4>\n<ul>\n<li><b>Download spreadsheet (.xlsx)</b>: one Excel file with two tabs. "Time series" has one row per\ntime step (0&ndash;125% of cycle) with position, velocity, and, for every column in the results\ntable, excitation, activation, force and power. "Settings &amp; summary" lists every setting\n(including exact activation levels and optimized onset/offset) and the results table.</li>\n<li><b>Time series (CSV)</b> and <b>Settings &amp; summary (CSV)</b>: the same data as separate files\nthat open directly in Excel.</li>\n<li>File names include the frequency, excursion and activation levels, so runs don\'t overwrite each other.</li>\n</ul>\n\n<h4>The muscle models</h4>\n<ul>\n<li><b>Thelen 2003, compliant tendon (Chand John)</b> (default): the complete Thelen2003Muscle model as\ndescribed in Chand T. John\'s white paper. It includes first-order activation dynamics; the Gaussian active\nforce-length and exponential passive force-length curves; the Thelen force-velocity curve, including\nlengthening (max eccentric force 1.8 &times; F0), with Vmax = (5 + 5a) &times; optimal fiber length;\npennation with constant muscle width (5&deg; at optimal length); and a nonlinear elastic tendon. Fiber\nlength is found by integrating fiber velocity, which comes from the inverse force-velocity curve (with\nJohn\'s damping and numerical constants). Integration uses a 2-stage Rosenbrock method at 1000 steps per\ncycle; mean power is within about 0.3% of a much finer solution. The muscle-tendon unit\'s mid-excursion length is set so that\nthe fiber is at optimal length with the tendon at its slack length, and the simulation starts from rest. As in OpenSim, a minimum activation of 0.01 is used in the\nactive-force term. Work and power are tendon force &times; muscle-tendon velocity.</li>\n<li><b>Thelen 2003, rigid tendon</b>: the same muscle equations with an inextensible tendon, so the\nimposed length change goes directly to the fibers. It is faster and useful for seeing the effect of\ntendon compliance.</li>\n<li><b>Original VML model</b>: the model used in the original Virtual Muscle Lab: rigid tendon, no passive\nforce, and a different (Hill-type) lengthening force-velocity curve.</li>\n</ul>\n<p>The Thelen models take a few seconds longer than the original model to optimize and to match power.</p>\n\n<h4>Notes on the model</h4>\n<ul>\n<li>Each simulation covers 125% of a cycle so that force has time to decay after deactivation.\nWork and mean power are computed over that whole window, with mean power = net work &times; cycle\nfrequency. The values in the time series add up to the values in the table.</li>\n<li>Maximum shortening velocity scales with activation in all three models (at activation 0.4 it is 70%\nof the maximum), so power falls faster at low activation than force alone would suggest.</li>\n<li>For the Thelen models, the exported time series also includes fiber length for each column, and\nthe position and velocity columns are those of the muscle-tendon unit.</li>\n<li>Velocity is positive during shortening and negative during lengthening; negative work means the\nmuscle is absorbing energy while being stretched.</li>\n</ul>\n</div>\n'
 
 # Thelen muscle model with full calculations
 def thelen_muscle(onoff, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, fl_effect=True, act_level=1.0):
@@ -313,6 +313,502 @@ def find_activation_for_power(target, use_opt, onoff, freq, excursion, L0, F0, V
     p, on, off = power_at(a_r)
     return dict(found=True, act=a_r, power=p, onset=on, offset=off)
 
+# ===========================================================================
+# Full Thelen (2003) muscle model as described by Chand T. John,
+# "Complete Description of the Thelen2003Muscle Model".
+# Batched: simulates many (onset, offset, activation) combinations at once so the
+# optimizer and power search stay fast.
+
+
+TH_EPS0_M = 0.6        # passive muscle strain at F0
+TH_K_TOE = 3.0
+TH_EPS0_T = 0.033      # tendon strain at F0
+TH_K_LIN = 1.712 / TH_EPS0_T
+TH_EPS_TOE = 0.609 * TH_EPS0_T
+TH_F_TOE = 0.333333
+TH_K_PE = 4.0
+TH_GAMMA = 0.5
+TH_FLEN = 1.8
+TH_XI = 0.05           # passive damping in the inverse force-velocity curve
+TH_EPS = 1e-6
+TH_MIN_ACT = 0.01      # floor used for the active-force term (OpenSim default minimum activation)
+TH_PENN0 = 0.087
+ROS_G = 1.0 + 1.0 / np.sqrt(2.0)       # pennation at optimal length (rad), same as the original VML code
+
+
+def th_tendon_force(eps):
+    """Normalized tendon force-strain (John, p.4)."""
+    eps = np.atleast_1d(np.asarray(eps, float))
+    f = TH_K_LIN * (eps - TH_EPS_TOE) + TH_F_TOE
+    toe = eps <= TH_EPS_TOE
+    if toe.any():
+        e = eps[toe]
+        f[toe] = np.where(e > 0, TH_F_TOE * (np.exp(TH_K_TOE * e / TH_EPS_TOE) - 1.0)
+                          / (np.exp(TH_K_TOE) - 1.0), 0.0)
+    return f + 0.001 * (1.0 + eps)
+
+
+def th_passive_fl(lbar):
+    """Normalized passive force-length (John, p.5)."""
+    lim = 1.0 + TH_EPS0_M
+    expo = np.exp(TH_K_PE * (np.minimum(lbar, lim) - 1.0) / TH_EPS0_M) / np.exp(TH_K_PE)
+    lin = 1.0 + TH_K_PE / TH_EPS0_M * (lbar - lim)
+    return np.where(lbar > lim, lin, expo)
+
+
+def th_active_fl(lbar):
+    """Normalized active force-length, Gaussian (John, p.5)."""
+    return np.exp(-((lbar - 1.0) ** 2) / TH_GAMMA)
+
+
+def th_fv_forward(v, af):
+    """Normalized force-velocity F_V(v), v = fiber velocity / Vmax, lengthening positive (John, p.8)."""
+    v_thr = 10 * (TH_FLEN - 1) * (0.95 * TH_FLEN - 1) / ((1 + 1 / af) * TH_FLEN)
+    b1 = (v + 1) / (1 + 1 / af)
+    b2 = (v + 1) / (1 - np.minimum(v, 0) / af)
+    vv = np.clip(v, 0, v_thr)
+    b3 = ((2 + 2 / af) * vv * TH_FLEN + TH_FLEN - 1) / ((2 + 2 / af) * vv + TH_FLEN - 1)
+    b4 = TH_FLEN / (20 * (TH_FLEN - 1)) * ((1 + 1 / af) * TH_FLEN * v / (10 * (TH_FLEN - 1))
+                                              + 18.05 * TH_FLEN - 18)
+    return np.where(v < -1, b1, np.where(v < 0, b2, np.where(v < v_thr, b3, b4)))
+
+
+def th_fv_inverse(fce, fa, af):
+    """Inverse force-velocity with damping xi and eps (John, p.9). Returns v/Vmax, lengthening positive.
+    The common branches are computed for all elements; the rare ones only where needed."""
+    xi, eps, flen = TH_XI, TH_EPS, TH_FLEN
+    c = (2 + 2 / af)
+    fce = np.atleast_1d(np.asarray(fce, float))
+    fa = np.broadcast_to(np.asarray(fa, float), fce.shape)
+    fa_flen = fa * flen
+    ecc = fce >= fa
+    # 0 <= F_CE < F_a (shortening) and F_a <= F_CE < 0.95 F_a F_len (lengthening)
+    den = np.where(ecc, c * (fa_flen - fce) / (flen - 1), fa + fce / af) + xi
+    v = (fce - fa) / den
+    neg = fce < 0
+    if neg.any():
+        f, a_ = fce[neg], fa[neg]
+        v[neg] = f / eps * ((eps - a_) / (a_ + eps / af + xi) + a_ / (a_ + xi)) - a_ / (a_ + xi)
+    hi = fce >= 0.95 * fa_flen
+    if hi.any():
+        f, a_ = fce[hi], fa[hi]
+        afl = a_ * flen
+        fv0 = (0.95 * afl - a_) / (c * 0.05 * afl / (flen - 1) + xi)
+        fv1 = ((0.95 + eps) * afl - a_) / (c * (0.05 - eps) * afl / (flen - 1) + xi)
+        v[hi] = fv0 + (f - 0.95 * afl) / (eps * afl) * (fv1 - fv0)
+    return v
+
+
+def th_activation_batch(t, dt, onset_t, offset_t, act, tau_a, tau_d):
+    """Excitation and activation (N x T), exact solution of the first-order activation ODE
+    with tau_act while excitation >= activation and tau_deact otherwise (John, p.2)."""
+    N, T = len(act), len(t)
+    on = (t[None, :] >= onset_t[:, None]) & (t[None, :] <= offset_t[:, None])
+    exc = on * act[:, None]
+    idx = np.arange(T)[None, :]
+    any_on = on.any(axis=1)
+    i_on = np.where(any_on, np.argmax(on, axis=1), T)
+    i_off = np.where(any_on, T - 1 - np.argmax(on[:, ::-1], axis=1), -1)
+    r_a = np.exp(-dt / np.asarray(tau_a, float))
+    r_a = r_a[:, None] if np.ndim(r_a) else r_a
+    r_d = np.exp(-dt / np.asarray(tau_d, float))
+    r_d = r_d[:, None] if np.ndim(r_d) else r_d
+    k = idx - i_on[:, None]
+    rise_end = np.minimum(i_off + 1, T - 1)
+    rising = (k >= 0) & (idx <= rise_end[:, None])
+    a = np.where(rising, act[:, None] * (1 - r_a ** np.maximum(k, 0)), 0.0)
+    a_peak = act[:, None] * (1 - r_a ** np.maximum(rise_end - i_on, 0)[:, None])
+    kd = idx - rise_end[:, None]
+    falling = any_on[:, None] & (kd > 0)
+    a = np.where(falling, a_peak * r_d ** np.maximum(kd, 0), a)
+    return exc, a
+
+
+def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, tau_a, tau_d,
+                      Ls, tendon=True, fl_effect=True, series=False, steps_per_cycle=1000):
+    """onsets/offsets in % of cycle, acts 0-1 (arrays of equal length N or scalars).
+    excursion in mm (imposed on the muscle-tendon unit), tau in ms, Ls tendon slack length (m).
+    Returns dict of arrays (length N) with work/power metrics; with series=True also the
+    time series (N x T) of force, power, activation, excitation, fiber length."""
+    onsets = np.atleast_1d(np.asarray(onsets, float))
+    offsets = np.atleast_1d(np.asarray(offsets, float))
+    acts = np.atleast_1d(np.asarray(acts, float))
+    N = max(len(onsets), len(offsets), len(acts))
+    onsets, offsets, acts = (np.broadcast_to(x, (N,)).copy() for x in (onsets, offsets, acts))
+    # Per-simulation parameters (scalars or length-N arrays)
+    F0 = np.broadcast_to(np.asarray(F0, float), (N,)).copy()
+    tau_a = np.broadcast_to(np.asarray(tau_a, float), (N,)).copy()
+    tau_d = np.broadcast_to(np.asarray(tau_d, float), (N,)).copy()
+    fl_on = np.broadcast_to(np.asarray(fl_effect, bool), (N,)).copy()
+
+    exc_m = excursion / 1000.0
+    dt = 1.0 / (steps_per_cycle * freq)
+    t = np.arange(0, 1.25 / freq + dt / 2, dt)
+    T = len(t)
+    pos = exc_m * np.sin(2 * np.pi * freq * t)                         # MTU length change (m)
+    v_mt = -2 * np.pi * freq * exc_m * np.cos(2 * np.pi * freq * t)    # MTU shortening velocity (m/s)
+
+    exc, a = th_activation_batch(t, dt, onsets / 100 / freq, offsets / 100 / freq, acts,
+                                 tau_a / 1000.0, tau_d / 1000.0)
+    w = L0 * np.sin(TH_PENN0)
+    all_fl = bool(fl_on.all())
+
+    def fl_fun(lb, m):
+        return th_active_fl(lb) if all_fl else np.where(m, th_active_fl(lb), 1.0)
+
+    def pe_fun(lb, m):
+        return th_passive_fl(lb) if all_fl else np.where(m, th_passive_fl(lb), 0.0)
+    vmax_a = (Vx / 2.0) * (1.0 + a) * L0                                # (5 + 5a) L0 for Vx = 10
+
+    if not tendon:
+        # Rigid tendon: all MTU length change goes to the fibers (constant width w)
+        proj = L0 * np.cos(TH_PENN0) + pos
+        lm = np.sqrt(proj ** 2 + w ** 2)
+        cosal = proj / lm
+        vm = -v_mt * cosal                                             # fiber velocity, lengthening +
+        lbar = lm / L0
+        m2 = fl_on[:, None]
+        F_fiber = (a * fl_fun(lbar[None, :], m2) * th_fv_forward(vm[None, :] / vmax_a, af)
+                   + pe_fun(lbar[None, :], m2))
+        force = F0[:, None] * F_fiber * cosal[None, :]
+        lm_series = np.broadcast_to(lm, (N, T))
+    else:
+        lmt0 = L0 * np.cos(TH_PENN0) + Ls
+        lmt = lmt0 + pos
+
+        def fiber_vel(lm, ai, vmax_i, lmt_i, m):
+            sa = np.clip(w / lm, 0, 0.999999)
+            ca = np.sqrt(1 - sa ** 2)
+            lt = lmt_i - lm * ca
+            ft = th_tendon_force((lt - Ls) / Ls)
+            lbar = lm / L0
+            fce = ft / ca - pe_fun(lbar, m)
+            fa = np.maximum(ai, TH_MIN_ACT) * fl_fun(lbar, m)
+            return vmax_i * th_fv_inverse(fce, fa, af), ft
+
+        # Initial fiber length: static equilibrium (zero fiber velocity) at t = 0
+        lo, hi = np.full(N, 0.5 * L0), np.full(N, 1.5 * L0)
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            v_mid, _ = fiber_vel(mid, a[:, 0], vmax_a[:, 0], lmt[0], fl_on)
+            hi = np.where(v_mid > 0, mid, hi)
+            lo = np.where(v_mid > 0, lo, mid)
+        lm = 0.5 * (lo + hi)
+        h = 1e-6 * L0
+        force = np.empty((N, T)) if series else None
+        lm_series = np.empty((N, T)) if series else None
+        work = np.zeros(N); wpos = np.zeros(N); wneg = np.zeros(N)
+        a_next = np.concatenate([a[:, 1:], a[:, -1:]], axis=1)
+        vmax_next = np.concatenate([vmax_a[:, 1:], vmax_a[:, -1:]], axis=1)
+        lmt_next = np.concatenate([lmt[1:], lmt[-1:]])
+        FL3 = np.concatenate([fl_on, fl_on, fl_on])
+        for i in range(T):
+            # One stacked call: f(l, t_i), f(l + h, t_i) for the Jacobian, f(l, t_i+1) for df/dt
+            L3 = np.concatenate([lm, lm + h, lm])
+            A3 = np.concatenate([a[:, i], a[:, i], a_next[:, i]])
+            V3 = np.concatenate([vmax_a[:, i], vmax_a[:, i], vmax_next[:, i]])
+            M3 = np.concatenate([np.full(N, lmt[i]), np.full(N, lmt[i]), np.full(N, lmt_next[i])])
+            f3, ft3 = fiber_vel(L3, A3, V3, M3, FL3)
+            f0, fj, ftn = f3[:N], f3[N:2 * N], f3[2 * N:]
+            ft = ft3[:N]
+            pw = F0 * ft * v_mt[i] * dt
+            work += pw; wpos += np.maximum(pw, 0); wneg += np.minimum(pw, 0)
+            if series:
+                force[:, i] = F0 * ft
+                lm_series[:, i] = lm
+            if i < T - 1:
+                # 2-stage Rosenbrock (ROS2: L-stable, 2nd order) for the stiff tendon-fiber system.
+                # Time-dependent forcing is handled by the df/dt term.
+                J = np.minimum((fj - f0) / h, 0.0)
+                ft_dt = ftn - f0
+                den = 1.0 - ROS_G * dt * J
+                k1 = (f0 + ROS_G * ft_dt) / den
+                f2, _ = fiber_vel(lm + dt * k1, a_next[:, i], vmax_next[:, i], lmt_next[i], fl_on)
+                k2 = (f2 - 2.0 * k1 - ROS_G * ft_dt) / den
+                lm = lm + dt * (1.5 * k1 + 0.5 * k2)
+        out = dict(work_actual=work, work_positive=wpos, work_negative=wneg,
+                   power_actual=work * freq, power_positive=wpos * freq, power_negative=wneg * freq)
+        if series:
+            out.update(t=t, cycle_pct=t * freq * 100, position=pos, position_mm=pos * 1000,
+                       velocity=v_mt, force=force, power=force * v_mt[None, :], excitation=exc,
+                       activation=a, fiber_length=lm_series)
+        return out
+
+    pw = force * v_mt[None, :] * dt
+    out = dict(work_actual=pw.sum(1), work_positive=np.where(pw > 0, pw, 0).sum(1),
+               work_negative=np.where(pw < 0, pw, 0).sum(1))
+    out.update(power_actual=out['work_actual'] * freq, power_positive=out['work_positive'] * freq,
+               power_negative=out['work_negative'] * freq)
+    if series:
+        out.update(t=t, cycle_pct=t * freq * 100, position=pos, position_mm=pos * 1000,
+                   velocity=v_mt, force=force, power=force * v_mt[None, :], excitation=exc,
+                   activation=a, fiber_length=lm_series)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Optimizer and power search for the full model (batched grid searches)
+# ---------------------------------------------------------------------------
+def _grid(on_vals, off_vals):
+    on, off = np.meshgrid(on_vals, off_vals, indexing='ij')
+    on, off = on.ravel(), off.ravel()
+    keep = (on >= 0) & (off > on + 0.5) & (off < 100)
+    return np.round(on[keep], 2), np.round(off[keep], 2)
+
+
+def _coarse_grid():
+    return _grid(np.arange(0, 51, 5.0), np.arange(5, 100, 5.0))
+
+
+def thelen_full_opt(act, p, refine_from=None, center=None):
+    """Onset/offset (0.1% resolution) maximizing net work at activation `act`.
+    p: dict(freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, tendon).
+    refine_from: timing known to be within ~0.5% (skips to the fine stage).
+    center: a good starting guess (e.g. the original model's optimum); skips the coarse grid.
+    Returns (onset, offset, result dict for the best, with time series)."""
+    def pick(on, off, series=False):
+        r = thelen_full_batch(on, off, act, series=series, **p)
+        b = int(np.argmax(r['work_actual']))
+        return b, r
+
+    if refine_from is not None:
+        # timing from the power search is on a 0.5% grid, so the optimum is within +/-0.25%
+        c_on, c_off = round(refine_from[0], 1), round(refine_from[1], 1)
+        half = 0.4
+    else:
+        if center is None:
+            on, off = _coarse_grid()
+            b, r = pick(on, off)
+            c_on, c_off = on[b], off[b]
+        else:
+            c_on, c_off = float(np.round(center[0])), float(np.round(center[1]))
+        # +/-5% in 1% steps; if the best is on the edge of the window, move the window once
+        for _ in range(2):
+            on, off = _grid(np.arange(c_on - 5, c_on + 5.01, 1.0), np.arange(c_off - 5, c_off + 5.01, 1.0))
+            b, r = pick(on, off)
+            edge = abs(on[b] - c_on) >= 5 or abs(off[b] - c_off) >= 5
+            c_on, c_off = on[b], off[b]
+            if not edge:
+                break
+        half = 0.6
+    # Fine stage: 0.1% steps around the best, keep time series of the winner
+    on, off = _grid(np.arange(c_on - half, c_on + half + 0.01, 0.1), np.arange(c_off - half, c_off + half + 0.01, 0.1))
+    b, r = pick(on, off, series=True)
+    return float(on[b]), float(off[b]), {k: (v[b] if isinstance(v, np.ndarray) and v.ndim >= 1 and v.shape[0] == len(on) else v)
+                                          for k, v in r.items()}
+
+
+def thelen_full_find_activation(target, use_opt, onoff, p, opt_fn=None, center=None):
+    """Activation (0-1, 3 decimals) at which mean power equals `target`.
+    With use_opt, timing is re-optimized at every activation tried."""
+    tol = max(0.02, 0.001 * abs(target))
+    grid = np.round(np.linspace(0.1, 1.0, 10), 3)
+    if use_opt:
+        if center is None:
+            on, off = _coarse_grid()
+        else:
+            c0, c1 = float(np.round(center[0])), float(np.round(center[1]))
+            on, off = _grid(np.arange(c0 - 6, c0 + 6.01, 3.0), np.arange(c1 - 9, c1 + 6.01, 3.0))
+        n = len(on)
+        r = thelen_full_batch(np.tile(on, 10), np.tile(off, 10), np.repeat(grid, n), **p)
+        pw = r['power_actual'].reshape(10, n)
+        bi = pw.argmax(1)
+        powers = pw[np.arange(10), bi]
+        timing = [(on[j], off[j]) for j in bi]
+    else:
+        r = thelen_full_batch(onoff[0], onoff[1], grid, **p)
+        powers = r['power_actual']
+        timing = [tuple(onoff)] * 10
+
+    def power_at(a, guess):
+        if use_opt:
+            # refine around the interpolated timing: +/-2% in 0.5% steps
+            on_, off_ = _grid(np.arange(guess[0] - 2, guess[0] + 2.01, 0.5),
+                              np.arange(guess[1] - 2, guess[1] + 2.01, 0.5))
+            rr = thelen_full_batch(on_, off_, a, **p)
+            b = int(np.argmax(rr['work_actual']))
+            return float(rr['power_actual'][b]), (float(on_[b]), float(off_[b]))
+        rr = thelen_full_batch(onoff[0], onoff[1], a, **p)
+        return float(rr['power_actual'][0]), tuple(onoff)
+
+    def finish(a, guess):
+        a = round(float(a), 3)
+        if use_opt:
+            if opt_fn is not None:
+                on_b, off_b, pw_b = opt_fn(a, guess)
+                return a, float(pw_b), on_b, off_b
+            on_b, off_b, rr = thelen_full_opt(a, p, refine_from=guess)
+            return a, float(rr['power_actual']), on_b, off_b
+        rr = thelen_full_batch(onoff[0], onoff[1], a, **p)
+        return a, float(rr['power_actual'][0]), onoff[0], onoff[1]
+
+    # bracket: first crossing of the target, starting from 0 activation (0 W)
+    lo_a, lo_p, lo_t = 0.0, 0.0, timing[0]
+    bracket = None
+    for a, pwr, tm in zip(grid, powers, timing):
+        if abs(pwr - target) <= tol:
+            a2, p2, o1, o2 = finish(a, tm)
+            return dict(found=True, act=a2, power=p2, onset=o1, offset=o2)
+        if (lo_p - target) * (pwr - target) < 0:
+            bracket = (lo_a, lo_p, lo_t, a, pwr, tm)
+            break
+        lo_a, lo_p, lo_t = a, pwr, tm
+    if bracket is None:
+        i = int(np.argmin(np.abs(powers - target)))
+        a2, p2, o1, o2 = finish(grid[i], timing[i])
+        return dict(found=False, act=a2, power=p2, onset=o1, offset=o2,
+                    pmin=float(np.min(powers)), pmax=float(np.max(powers)))
+
+    lo_a, lo_p, lo_t, hi_a, hi_p, hi_t = bracket
+    flo, fhi = lo_p - target, hi_p - target
+    side = 0
+    mid, mid_t = hi_a, hi_t
+    for _ in range(12):
+        mid = (lo_a * fhi - hi_a * flo) / (fhi - flo)
+        if not (lo_a < mid < hi_a):
+            mid = 0.5 * (lo_a + hi_a)
+        wgt = (mid - lo_a) / (hi_a - lo_a) if hi_a > lo_a else 0.5
+        guess = (lo_t[0] + wgt * (hi_t[0] - lo_t[0]), lo_t[1] + wgt * (hi_t[1] - lo_t[1]))
+        guess = (round(guess[0] * 2) / 2, round(guess[1] * 2) / 2)
+        pm, mid_t = power_at(mid, guess)
+        fm = pm - target
+        if abs(fm) <= tol or (hi_a - lo_a) < 0.0005:
+            break
+        if flo * fm < 0:
+            hi_a, fhi, hi_t = mid, fm, mid_t
+            if side == -1:
+                flo /= 2
+            side = -1
+        else:
+            lo_a, flo, lo_t = mid, fm, mid_t
+            if side == 1:
+                fhi /= 2
+            side = 1
+    a2, p2, o1, o2 = finish(mid, mid_t)
+    return dict(found=True, act=a2, power=p2, onset=o1, offset=o2)
+
+# ---------------------------------------------------------------------------
+# Model selection: adapters so the rest of the app works with any model
+# ---------------------------------------------------------------------------
+MODEL_CHOICES = {
+    "thelen_ct": "Thelen 2003, compliant tendon (Chand John)",
+    "thelen_rt": "Thelen 2003, rigid tendon",
+    "legacy": "Original VML model",
+}
+METRIC_KEYS = ['work_actual', 'work_positive', 'work_negative',
+               'power_actual', 'power_positive', 'power_negative']
+
+
+def _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls):
+    return dict(freq=freq, excursion=excursion, L0=L0, F0=F0, Vx=Vx, af=af, tau_a=tau_a,
+                tau_d=tau_d, Ls=Ls, tendon=(model == "thelen_ct"))
+
+
+def _full_to_result(t, cycle_pct, position, position_mm, mtu_vel, lm, force, excitation, activation,
+                    metrics):
+    """Package one full-model run in the same format as thelen_muscle()."""
+    dt = t[1] - t[0]
+    power = force * mtu_vel
+    df = pd.DataFrame({
+        't': t, 'cycle_pct': cycle_pct, 'position': position, 'position_mm': position_mm,
+        'velocity': -np.gradient(lm, dt),           # fiber velocity, shortening positive
+        'mtu_velocity': mtu_vel,                    # muscle-tendon unit velocity, shortening positive
+        'fiber_length_mm': lm * 1000,
+        'force_total': force, 'work': power * dt, 'power': power,
+        'excitation': excitation, 'activation': activation,
+    })
+    out = {'sim_data': df}
+    out.update({k: float(metrics[k]) for k in METRIC_KEYS})
+    return out
+
+
+def simulate_many(model, specs, freq, excursion, L0, Vx, af, Ls):
+    """specs: list of dicts with onoff, F0, tau_a, tau_d, act_level, fl_effect.
+    Full models run all specs in one batch."""
+    if model == "legacy":
+        return [thelen_muscle(sp['onoff'], freq, excursion, L0, sp['F0'], Vx, af, sp['tau_a'],
+                              sp['tau_d'], fl_effect=sp.get('fl_effect', True),
+                              act_level=sp['act_level']) for sp in specs]
+    try:
+        r = thelen_full_batch([sp['onoff'][0] for sp in specs], [sp['onoff'][1] for sp in specs],
+                              [sp['act_level'] for sp in specs], freq, excursion, L0,
+                              [sp['F0'] for sp in specs], Vx, af, [sp['tau_a'] for sp in specs],
+                              [sp['tau_d'] for sp in specs], Ls, tendon=(model == "thelen_ct"),
+                              fl_effect=[sp.get('fl_effect', True) for sp in specs], series=True)
+    except Exception as e:
+        print(f"Error in full Thelen model: {e}")
+        return [None] * len(specs)
+    return [_full_to_result(r['t'], r['cycle_pct'], r['position'], r['position_mm'], r['velocity'],
+                            r['fiber_length'][b], r['force'][b], r['excitation'][b],
+                            r['activation'][b], {k: r[k][b] for k in METRIC_KEYS})
+            for b in range(len(specs))]
+
+
+_OPT_CACHE = {}
+
+
+def optimize_model(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, act_level=1.0,
+                   refine_from=None):
+    """Same return format as thelen_muscle_opt: (result, onset, offset, mean power).
+    Full-model results are cached, so repeating an optimization is free."""
+    if model == "legacy":
+        return thelen_muscle_opt(freq, excursion, L0, F0, Vx, af, tau_a, tau_d, act_level=act_level)
+    key = (model, round(float(act_level), 6), freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls)
+    if key in _OPT_CACHE:
+        return _OPT_CACHE[key]
+    p = _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls)
+    try:
+        center = None
+        if refine_from is None:
+            # Start from the original model's optimum (cheap, and within a few % of the answer)
+            _, c_on, c_off, _ = thelen_muscle_opt(freq, excursion, L0, F0, Vx, af, tau_a, tau_d,
+                                                  act_level=max(act_level, 0.05))
+            if c_on is not None:
+                center = (c_on, c_off)
+        on, off, rb = thelen_full_opt(act_level, p, refine_from=refine_from, center=center)
+    except Exception as e:
+        print(f"Error in full Thelen optimizer: {e}")
+        return None, None, None, None
+    res = _full_to_result(rb['t'], rb['cycle_pct'], rb['position'], rb['position_mm'], rb['velocity'],
+                          rb['fiber_length'], rb['force'], rb['excitation'], rb['activation'], rb)
+    res['best_onset'], res['best_offset'] = on, off
+    out = (res, on, off, res['power_actual'])
+    if len(_OPT_CACHE) > 200:
+        _OPT_CACHE.clear()
+    _OPT_CACHE[key] = out
+    return out
+
+
+def find_activation_model(model, target, use_opt, onoff, freq, excursion, L0, F0, Vx, af,
+                          tau_a, tau_d, Ls):
+    if model == "legacy":
+        return find_activation_for_power(target, use_opt, onoff, freq, excursion, L0, F0, Vx, af,
+                                         tau_a, tau_d)
+    p = _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls)
+
+    def opt_fn(a, guess):
+        r, on, off, pw = optimize_model(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls,
+                                        act_level=a, refine_from=guess)
+        return on, off, pw
+    center = None
+    if use_opt:
+        _, c_on, c_off, _ = thelen_muscle_opt(freq, excursion, L0, F0, Vx, af, tau_a, tau_d, act_level=1.0)
+        if c_on is not None:
+            center = (c_on, c_off)
+    return thelen_full_find_activation(target, use_opt, onoff, p, opt_fn=opt_fn, center=center)
+
+
+def fv_curve_for_model(model, F0, Vx, L0, af, n_points=300):
+    """Force-velocity / power-velocity curves at optimal length and full activation.
+    Positive velocity = shortening."""
+    if model == "legacy":
+        return force_velocity_relationship(F0, Vx, L0, af, n_points)
+    V0 = Vx * L0
+    v = np.linspace(-V0, V0, n_points)
+    force = F0 * th_fv_forward(-v / V0, af)
+    return v, force, force * v
+
+
 # Exact activation from the most recent power search. The activation slider moves in
 # 0.01 steps, so a search result such as 0.652 is shown on the slider as 0.65 while the
 # exact value is used for the simulation. Moving the slider clears it.
@@ -353,11 +849,11 @@ def fat_match_result():
     if base is None:
         return None
     target = float(base['power_actual'])
-    r = find_activation_for_power(
-        target, use_opt, [input.onset(), input.offset()],
+    r = find_activation_model(
+        current_model(), target, use_opt, [input.onset(), input.offset()],
         input.cycle_freq(), input.excursion(), input.length_optimal(),
         input.fat_F0(), input.max_velocity(), input.force_velocity_curvature(),
-        input.activation_time(), input.fat_tau_d())
+        input.activation_time(), input.fat_tau_d(), current_Ls())
     r['target'] = target
     return r
 
@@ -398,6 +894,14 @@ def _clear_exact_act_fat_on_slider_move():
     if e is not None and abs(v - e['slider']) > 1e-9 and abs(v - e['exact']) > 1e-9:
         _exact_act_fat.set(None)
 
+def current_model():
+    m = input.model()
+    return m if m in MODEL_CHOICES else "thelen_ct"
+
+def current_Ls():
+    v = input.tendon_slack()
+    return float(v) if v else 0.157
+
 def fatigue_enabled():
     return bool(input.fatigue_on()) and input.fat_F0() is not None and input.fat_tau_d() is not None
 
@@ -407,14 +911,19 @@ def fatigue_enabled():
 def run_fatigue():
     if not fatigue_enabled():
         return None, None
-    args = dict(freq=input.cycle_freq(), excursion=input.excursion(), L0=input.length_optimal(),
-                F0=input.fat_F0(), Vx=input.max_velocity(), af=input.force_velocity_curvature(),
-                tau_a=input.activation_time(), tau_d=input.fat_tau_d())
+    model = current_model()
     act = current_fat_activation()
-    sim = thelen_muscle([input.onset(), input.offset()], act_level=act, **args)
+    sim = simulate_many(model, [dict(onoff=[input.onset(), input.offset()], F0=input.fat_F0(),
+                                     tau_a=input.activation_time(), tau_d=input.fat_tau_d(),
+                                     act_level=act)],
+                        input.cycle_freq(), input.excursion(), input.length_optimal(),
+                        input.max_velocity(), input.force_velocity_curvature(), current_Ls())[0]
     opt = None
     if input.optimize():
-        opt, _, _, _ = thelen_muscle_opt(act_level=act, **args)
+        opt, _, _, _ = optimize_model(model, input.cycle_freq(), input.excursion(),
+                                      input.length_optimal(), input.fat_F0(), input.max_velocity(),
+                                      input.force_velocity_curvature(), input.activation_time(),
+                                      input.fat_tau_d(), current_Ls(), act_level=act)
     return sim, opt
 
 # Traces drawn in the figures: the optimized baseline and (if on) the optimized
@@ -455,42 +964,29 @@ def run_simulation():
         "act_level": current_activation(),
     }
     
-    # Always compute slider-based simulation
-    sim_results = thelen_muscle(**muscle_params)
+    model = current_model()
+    common = dict(freq=muscle_params['freq'], excursion=muscle_params['excursion'],
+                  L0=muscle_params['L0'], Vx=muscle_params['Vx'], af=muscle_params['af'],
+                  Ls=current_Ls())
+    base = dict(onoff=muscle_params['onoff'], F0=muscle_params['F0'], tau_a=muscle_params['tau_a'],
+                tau_d=muscle_params['tau_d'], act_level=muscle_params['act_level'])
+    # "FV and FL": instantaneous activation/deactivation, active only during shortening (25-75%)
+    theo = dict(base, onoff=[25, 75], tau_a=0.001, tau_d=0.001)
+    specs = [base,                              # FV, FL, and FT (slider onset/offset)
+             theo,                              # FV and FL
+             dict(theo, fl_effect=False),       # F-V Only
+             dict(base, fl_effect=False)]       # FV and FT (force-length off)
+    sim_results, theoretical_results, fv_only_results, fv_ft_results = simulate_many(model, specs, **common)
 
     # Compute optimized results only when checkbox is checked
     opt_results = None
     if input.optimize():
-        opt_results, _, _, _ = thelen_muscle_opt(
-            input.cycle_freq(), input.excursion(), input.length_optimal(),
+        opt_results, _, _, _ = optimize_model(
+            model, input.cycle_freq(), input.excursion(), input.length_optimal(),
             input.max_isometric_force(), input.max_velocity(),
             input.force_velocity_curvature(), input.activation_time(),
-            input.deactivation_time(), act_level=current_activation()
+            input.deactivation_time(), current_Ls(), act_level=current_activation()
         )
-
-    # Theoretical muscle parameters (instantaneous activation/deactivation, optimal timing)
-    theoretical_params = muscle_params.copy()
-    theoretical_params['onoff'] = [25, 75]  # Active only during shortening phase
-    # Use near-zero time constants so exp(-dt/tau) → 0: effectively a step function
-    theoretical_params['tau_a'] = 0.001  # ~0.001 ms → instantaneous activation
-    theoretical_params['tau_d'] = 0.001  # ~0.001 ms → instantaneous deactivation
-    
-    # Calculate theoretical results with zero onset/offset and instantaneous activation/deactivation
-    theoretical_results = thelen_muscle(**theoretical_params)
-
-    # F-V Only: same instantaneous-activation/optimal-timing setup as Theoretical,
-    # but with the force-length effect disabled so only force-velocity shapes the curve
-    fv_only_params = theoretical_params.copy()
-    fv_only_params['fl_effect'] = False
-    fv_only_results = thelen_muscle(**fv_only_params)
-
-    # F-V and F-T Only: same onset/offset timing and activation/deactivation dynamics as
-    # the actual (slider-based) simulation, but with the force-length effect disabled.
-    # Everything else matches sim_results exactly, so comparing this to sim_results
-    # isolates the contribution of the force-length relationship alone.
-    fv_ft_params = muscle_params.copy()
-    fv_ft_params['fl_effect'] = False
-    fv_ft_results = thelen_muscle(**fv_ft_params)
 
     return sim_results, theoretical_results, opt_results, fv_only_results, fv_ft_results
 
@@ -504,23 +1000,23 @@ def _run_activation_search():
     if target is None:
         return
     use_opt = bool(input.optimize())
-    res = find_activation_for_power(
-        float(target), use_opt, [input.onset(), input.offset()],
+    res = find_activation_model(
+        current_model(), float(target), use_opt, [input.onset(), input.offset()],
         input.cycle_freq(), input.excursion(), input.length_optimal(),
         input.max_isometric_force(), input.max_velocity(),
         input.force_velocity_curvature(), input.activation_time(),
-        input.deactivation_time()
+        input.deactivation_time(), current_Ls()
     )
     res['target'] = float(target)
     res['use_opt'] = use_opt
     res['fat'] = None
     if fatigue_enabled() and not bool(input.fat_match()):
-        fat = find_activation_for_power(
-            float(target), use_opt, [input.onset(), input.offset()],
+        fat = find_activation_model(
+            current_model(), float(target), use_opt, [input.onset(), input.offset()],
             input.cycle_freq(), input.excursion(), input.length_optimal(),
             input.fat_F0(), input.max_velocity(),
             input.force_velocity_curvature(), input.activation_time(),
-            input.fat_tau_d()
+            input.fat_tau_d(), current_Ls()
         )
         res['fat'] = fat
         fat_slider = round(fat['act'], 2)
@@ -581,24 +1077,37 @@ def build_timeseries_df():
     if base is None:
         return pd.DataFrame()
     d = base['sim_data']
-    df = pd.DataFrame({
-        "time_s": d['t'].values,
-        "cycle_pct": d['cycle_pct'].values,
-        "position_mm": d['position_mm'].values,
-        "velocity_m_per_s": d['velocity'].values,
-    })
+    if 'mtu_velocity' in d:
+        # Full Thelen models: position/velocity are those imposed on the muscle-tendon unit
+        df = pd.DataFrame({
+            "time_s": d['t'].values,
+            "cycle_pct": d['cycle_pct'].values,
+            "mtu_position_mm": d['position_mm'].values,
+            "mtu_velocity_m_per_s": d['mtu_velocity'].values,
+        })
+    else:
+        df = pd.DataFrame({
+            "time_s": d['t'].values,
+            "cycle_pct": d['cycle_pct'].values,
+            "position_mm": d['position_mm'].values,
+            "velocity_m_per_s": d['velocity'].values,
+        })
     for name, r, _ in export_variants():
         rd = r['sim_data']
         df[f"{name}_excitation"] = rd['excitation'].values
         df[f"{name}_activation"] = rd['activation'].values
         df[f"{name}_force_N"] = rd['force_total'].values
         df[f"{name}_power_W"] = rd['power'].values
+        if 'fiber_length_mm' in rd:
+            df[f"{name}_fiber_length_mm"] = rd['fiber_length_mm'].values
     return df
 
 def build_summary_rows():
     results = run_simulation()
     opt = results[2]
     settings = [
+        ("Muscle model", MODEL_CHOICES[current_model()]),
+        ("Tendon slack length (m)", current_Ls() if current_model() == "thelen_ct" else "n/a (rigid tendon)"),
         ("Onset (% of cycle)", input.onset()),
         ("Offset (% of cycle)", input.offset()),
         ("Excursion amplitude (mm)", input.excursion()),
@@ -825,6 +1334,9 @@ ui.div(
 )
 
 with ui.sidebar(open="desktop", width="320px"):
+            ui.input_select("model", "Muscle model", MODEL_CHOICES, selected="thelen_ct")
+            with ui.panel_conditional("input.model === 'thelen_ct'"):
+                ui.input_numeric("tendon_slack", "Tendon slack length (m)", value=0.157, step=0.001)
             ui.input_slider("onset", "Onset (% of cycle)", min=0, max=30, value=22, step=0.1),
             ui.input_slider("offset", "Offset (% of cycle)", min=25, max=75, value=66, step=0.1),
             ui.input_slider("excursion", "Excursion amplitude (mm)", min=1, max=40, value=20),
@@ -1236,13 +1748,20 @@ with ui.card():
                 if sim_results is None:
                     return
 
-                v_curve, force_curve, power_curve = force_velocity_relationship(
-                    input.max_isometric_force(), input.max_velocity(),
+                v_curve, force_curve, power_curve = fv_curve_for_model(
+                    current_model(), input.max_isometric_force(), input.max_velocity(),
                     input.length_optimal(), input.force_velocity_curvature()
                 )
 
-                # Velocity range actually traversed during the current simulated cycle
-                sim_velocity = sim_results['sim_data']['velocity']
+                # Velocity range actually traversed during the current simulated cycle.
+                # Full Thelen models: fiber velocity while the muscle is active (activation > 5%),
+                # because a slack, inactive fiber can move very fast while carrying almost no force.
+                sd = sim_results['sim_data']
+                sim_velocity = sd['velocity']
+                if current_model() != "legacy":
+                    act_mask = sd['activation'].values > 0.05
+                    if act_mask.any():
+                        sim_velocity = sim_velocity[act_mask]
                 v_min, v_max = float(sim_velocity.min()), float(sim_velocity.max())
 
                 fig, (ax_fv, ax_pv) = plt.subplots(1, 2, figsize=(10, 4))
@@ -1265,9 +1784,10 @@ with ui.card():
                 return fig
 
             ui.p(
-                "The shaded band shows the range of velocities reached during the current "
-                "simulated cycle. Curves show the underlying force-velocity and power-velocity "
-                "relationship at optimal length and full activation.",
+                "The shaded band shows the range of fiber velocities reached during the current "
+                "simulated cycle (for the Thelen models, while activation is above 5%). Curves "
+                "show the force-velocity and power-velocity relationship of the selected model at "
+                "optimal length and full activation; positive velocity is shortening.",
                 style="color:#666; font-size:0.85em; margin-top:4px; margin-bottom:0;",
             )
 
