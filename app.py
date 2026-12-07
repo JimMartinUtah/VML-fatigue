@@ -841,7 +841,7 @@ with ui.sidebar(open="desktop", width="320px"):
                             style="color:#0d47a1; font-size:0.8em; margin:-8px 0 8px 0;")
 
             ui.hr(style="margin: 6px 0;")
-            ui.input_switch("fatigue_on", "Add fatigued condition", value=False)
+            ui.input_switch("fatigue_on", "Add fatigued condition", value=True)
             with ui.panel_conditional("input.fatigue_on"):
                 ui.p("All other settings are shared with baseline (the settings above).",
                      style="color:#666; font-size:0.8em; margin: -4px 0 6px 0;")
