@@ -7,7 +7,7 @@ from shiny import reactive
 from shiny.express import input, output, render, ui, output_args
 
 # Text for the "Instructions" tab
-INSTRUCTIONS_HTML = '<div class="vml-instructions">\n<h3>How to use this version of the Virtual Muscle Lab</h3>\n<p>This version simulates a muscle that is lengthened and shortened sinusoidally (a work-loop\nexperiment) and lets you compare a <b>rested baseline</b> muscle with a <b>fatigued</b> muscle\nthat has a lower maximum isometric force and slower deactivation. Its main use is to ask:\n<i>how much more activation does the fatigued muscle need to produce the same mean power?</i></p>\n<p>The app runs entirely in your web browser. The first load can take 10&ndash;30 seconds while\nPython starts up; after that, changes update within a few seconds.</p>\n\n<h4>Step 1. Set up the baseline muscle (left sidebar)</h4>\n<ol>\n<li><b>Muscle model</b>: choose the model at the top of the sidebar (see "The muscle models" below).\nThe default is the full Thelen (2003) model with a compliant tendon, as described by Chand John.\nFor that model, enter the <b>Tendon slack length (m)</b> (default 0.157 m, for vastus lateralis).</li>\n<li><b>Onset and Offset (% of cycle)</b>: when excitation switches on and off within each cycle\n(0.1% steps). These matter only when optimization is off (Step 3).</li>\n<li><b>Excursion amplitude (mm)</b> and <b>Cycle frequency (Hz)</b>: the size and rate of the\nimposed length change. In the Thelen models this is applied to the whole muscle-tendon unit; with\na compliant tendon, the tendon takes up part of it.</li>\n<li><b>Muscle properties</b>: optimal length (m), max isometric force (N), max shortening velocity\n(fiber lengths/s), force-velocity curvature, and activation and deactivation time constants (ms).</li>\n<li><b>Activation level (0&ndash;1)</b>: the level of excitation while the muscle is "on"\n(1 = maximal). The slider moves in 0.01 steps.</li>\n</ol>\n\n<h4>Step 2. Set up the fatigued muscle</h4>\n<ol>\n<li>"Add fatigued condition" is on by default.</li>\n<li>Enter the <b>Fatigued max isometric force (N)</b> and <b>Fatigued deactivation time (ms)</b>.\nEvery other setting is shared with the baseline muscle.</li>\n<li>With <b>Match baseline mean power</b> checked (the default), the app automatically finds the\nfatigued activation that gives the same mean power as the baseline. A green line under the box\nreports the fatigued activation and how it compares with baseline (percent difference and ratio).\nIf the line is red, the fatigued muscle cannot reach the baseline power even at full activation;\nit then shows the closest it can get.</li>\n<li>Uncheck "Match baseline mean power" to set the fatigued activation yourself with its own slider.</li>\n</ol>\n\n<h4>Step 3. Optimize onset and offset</h4>\n<ol>\n<li>"Optimize Onset/Offset" is checked by default. For each condition, the app finds the onset and\noffset (to 0.1% of cycle) that maximize net work at that condition\'s activation level.</li>\n<li>The optimized onset and offset for both conditions are listed in the small table at the bottom\nof the page.</li>\n<li>If you uncheck it, both conditions use the Onset and Offset sliders instead.</li>\n</ol>\n\n<h4>Step 4. Pick a target power (optional)</h4>\n<ol>\n<li>Under "Find activation for a target power", type a mean power in watts and click\n<b>Find activation</b>.</li>\n<li>The app finds the baseline activation that produces that power and moves the slider there.\nThe fatigued condition then re-matches automatically.</li>\n<li>The slider shows the value rounded to 0.01; a blue note confirms the exact value being used\n(e.g., 0.652). Moving the slider yourself returns control to the slider.</li>\n<li>If the target is out of reach, a red message gives the range of power that is possible.</li>\n</ol>\n\n<h4>Step 5. Read the results</h4>\n<ul>\n<li><b>Work Loop tab</b>: force vs. excursion for the optimized baseline (solid blue) and optimized\nfatigued (dashed green) conditions. Arrows show the direction of travel.</li>\n<li><b>Results table</b> (below the work loop): total, positive and negative work (J) and mean,\npositive and negative power (W), plus the activation level used for each column:\n  <ul>\n  <li><i>FV, FL, and FT</i>: full model at the Onset/Offset slider settings.</li>\n  <li><i>FV and FT</i>: same, with the force-length effect turned off.</li>\n  <li><i>FV and FL</i>: instantaneous activation and deactivation, active only during shortening\n  (25&ndash;75% of cycle).</li>\n  <li><i>F-V Only</i>: same as FV and FL, with the force-length effect turned off.</li>\n  <li><i>Optimized</i> / <i>Fatigued optimized</i>: the two conditions at their optimized onset/offset.\n  These are the ones that are matched for power.</li>\n  <li><i>Fatigued</i>: fatigued muscle at the Onset/Offset slider settings.</li>\n  </ul></li>\n<li><b>Interactive Workloop tab</b>: click on the force plot to reveal the cycle up to that point,\nso you can follow the work loop as it is traced out.</li>\n<li><b>Force-Velocity tab</b>: the muscle\'s force-velocity and power-velocity curves, with the range of\nvelocities reached in the current cycle shaded.</li>\n</ul>\n\n<h4>Step 6. Export the data</h4>\n<ul>\n<li><b>Download spreadsheet (.xlsx)</b>: one Excel file with two tabs. "Time series" has one row per\ntime step (0&ndash;125% of cycle) with position, velocity, and, for every column in the results\ntable, excitation, activation, force and power. "Settings &amp; summary" lists every setting\n(including exact activation levels and optimized onset/offset) and the results table.</li>\n<li><b>Time series (CSV)</b> and <b>Settings &amp; summary (CSV)</b>: the same data as separate files\nthat open directly in Excel.</li>\n<li>File names include the frequency, excursion and activation levels, so runs don\'t overwrite each other.</li>\n</ul>\n\n<h4>The muscle models</h4>\n<ul>\n<li><b>Thelen 2003, compliant tendon (Chand John)</b> (default): the complete Thelen2003Muscle model as\ndescribed in Chand T. John\'s white paper. It includes first-order activation dynamics; the Gaussian active\nforce-length and exponential passive force-length curves; the Thelen force-velocity curve, including\nlengthening (max eccentric force 1.8 &times; F0), with Vmax = (5 + 5a) &times; optimal fiber length;\npennation with constant muscle width (5&deg; at optimal length); and a nonlinear elastic tendon. Fiber\nlength is found by integrating fiber velocity, which comes from the inverse force-velocity curve (with\nJohn\'s damping and numerical constants). Integration uses a 2-stage Rosenbrock method at 1000 steps per\ncycle; mean power is within about 0.3% of a much finer solution. The muscle-tendon unit\'s mid-excursion length is set so that\nthe fiber is at optimal length with the tendon at its slack length, and the simulation starts from rest. As in OpenSim, a minimum activation of 0.01 is used in the\nactive-force term. Work and power are tendon force &times; muscle-tendon velocity.</li>\n<li><b>Thelen 2003, rigid tendon</b>: the same muscle equations with an inextensible tendon, so the\nimposed length change goes directly to the fibers. It is faster and useful for seeing the effect of\ntendon compliance.</li>\n<li><b>Original VML model</b>: the model used in the original Virtual Muscle Lab: rigid tendon, no passive\nforce, and a different (Hill-type) lengthening force-velocity curve.</li>\n</ul>\n<p>The Thelen models take a few seconds longer than the original model to optimize and to match power.</p>\n\n<h4>Notes on the model</h4>\n<ul>\n<li>Each simulation covers 125% of a cycle so that force has time to decay after deactivation.\nWork and mean power are computed over that whole window, with mean power = net work &times; cycle\nfrequency. The values in the time series add up to the values in the table.</li>\n<li>Maximum shortening velocity scales with activation in all three models (at activation 0.4 it is 70%\nof the maximum), so power falls faster at low activation than force alone would suggest.</li>\n<li>For the Thelen models, the exported time series also includes fiber length for each column, and\nthe position and velocity columns are those of the muscle-tendon unit.</li>\n<li>Velocity is positive during shortening and negative during lengthening; negative work means the\nmuscle is absorbing energy while being stretched.</li>\n</ul>\n</div>\n'
+INSTRUCTIONS_HTML = '<div class="vml-instructions">\n<h3>How to use this version of the Virtual Muscle Lab</h3>\n<p>This version simulates a muscle that is lengthened and shortened sinusoidally (a work-loop\nexperiment) and lets you compare a <b>rested baseline</b> muscle with a <b>fatigued</b> muscle\nthat has a lower maximum isometric force and slower deactivation. Its main use is to ask:\n<i>how much more activation does the fatigued muscle need to produce the same mean power?</i></p>\n<p>The app runs entirely in your web browser. The first load can take 10&ndash;30 seconds while\nPython starts up; after that, changes update within a few seconds.</p>\n\n<h4>Step 1. Set up the baseline muscle (left sidebar)</h4>\n<ol>\n<li><b>Muscle model</b>: choose the model at the top of the sidebar (see "The muscle models" below).\nThe default is the full Thelen (2003) model with a compliant tendon, as described by Chand John.\nFor that model, enter the <b>Tendon slack length (m)</b> (default 0.157 m, for vastus lateralis).</li>\n<li><b>Onset and Offset (% of cycle)</b>: when excitation switches on and off within each cycle\n(0.1% steps). These matter only when optimization is off (Step 3).</li>\n<li><b>Excursion amplitude (mm)</b> and <b>Cycle frequency (Hz)</b>: the size and rate of the\nimposed length change. In the Thelen models this is applied to the whole muscle-tendon unit; with\na compliant tendon, the tendon takes up part of it.</li>\n<li><b>Muscle properties</b>: optimal length (m), max isometric force (N), max shortening velocity\n(fiber lengths/s), force-velocity curvature, and activation and deactivation time constants (ms).</li>\n<li><b>Activation level (0&ndash;1)</b>: the level of excitation while the muscle is "on"\n(1 = maximal). The slider moves in 0.01 steps.</li>\n</ol>\n\n<h4>Step 2. Set up the fatigued muscle</h4>\n<ol>\n<li>"Add fatigued condition" is on by default.</li>\n<li>Enter the <b>Fatigued max isometric force (N)</b> and <b>Fatigued deactivation time (ms)</b>.\nEvery other setting is shared with the baseline muscle.</li>\n<li>With <b>Match baseline mean power</b> checked (the default), the app automatically finds the\nfatigued activation that gives the same mean power as the baseline. A green line under the box\nreports the fatigued activation and how it compares with baseline (percent difference and ratio).\nIf the line is red, the fatigued muscle cannot reach the baseline power even at full activation;\nit then shows the closest it can get.</li>\n<li>Uncheck "Match baseline mean power" to set the fatigued activation yourself with its own slider.</li>\n</ol>\n\n<h4>Step 3. Optimize onset and offset</h4>\n<ol>\n<li>"Optimize Onset/Offset" is checked by default. For each condition, the app finds the onset and\noffset (to 0.1% of cycle) that maximize net work at that condition\'s activation level.</li>\n<li>The optimized onset and offset for both conditions are listed in the small table at the bottom\nof the page.</li>\n<li>If you uncheck it, both conditions use the Onset and Offset sliders instead.</li>\n</ol>\n\n<h4>Step 4. Pick a target power (optional)</h4>\n<ol>\n<li>Under "Find activation for a target power", type a mean power in watts and click\n<b>Find activation</b>.</li>\n<li>The app finds the baseline activation that produces that power and moves the slider there.\nThe fatigued condition then re-matches automatically.</li>\n<li>The slider shows the value rounded to 0.01; a blue note confirms the exact value being used\n(e.g., 0.652). Moving the slider yourself returns control to the slider.</li>\n<li>If the target is out of reach, a red message gives the range of power that is possible.</li>\n</ol>\n\n<h4>Step 5. Read the results</h4>\n<ul>\n<li><b>Work Loop tab</b>: force vs. excursion for the optimized baseline (solid blue) and optimized\nfatigued (dashed green) conditions. Arrows show the direction of travel.</li>\n<li><b>Results table</b> (below the work loop): total, positive and negative work (J) and mean,\npositive and negative power (W), plus the activation level used for each column:\n  <ul>\n  <li><i>FV, FL, and FT</i>: full model at the Onset/Offset slider settings.</li>\n  <li><i>FV and FT</i>: same, with the force-length effect turned off.</li>\n  <li><i>FV and FL</i>: instantaneous activation and deactivation, active only during shortening\n  (25&ndash;75% of cycle).</li>\n  <li><i>F-V Only</i>: same as FV and FL, with the force-length effect turned off.</li>\n  <li><i>Optimized</i> / <i>Fatigued optimized</i>: the two conditions at their optimized onset/offset.\n  These are the ones that are matched for power.</li>\n  <li><i>Fatigued</i>: fatigued muscle at the Onset/Offset slider settings.</li>\n  </ul></li>\n<li><b>Interactive Workloop tab</b>: click on the force plot to reveal the cycle up to that point,\nso you can follow the work loop as it is traced out.</li>\n<li><b>Force-Velocity tab</b>: the muscle\'s force-velocity and power-velocity curves, with the range of\nvelocities reached in the current cycle shaded.</li>\n</ul>\n\n<h4>Step 6. Export the data</h4>\n<ul>\n<li><b>Download spreadsheet (.xlsx)</b>: one Excel file with two tabs. "Time series" has one row per\ntime step (0&ndash;125% of cycle) with position, velocity, and, for every column in the results\ntable, excitation, activation, force and power. "Settings &amp; summary" lists every setting\n(including exact activation levels and optimized onset/offset) and the results table.</li>\n<li><b>Time series (CSV)</b> and <b>Settings &amp; summary (CSV)</b>: the same data as separate files\nthat open directly in Excel.</li>\n<li>File names include the frequency, excursion and activation levels, so runs don\'t overwrite each other.</li>\n</ul>\n\n<h4>The muscle models</h4>\n<ul>\n<li><b>Thelen 2003, compliant tendon (Chand John)</b> (default): the complete Thelen2003Muscle model as\ndescribed in Chand T. John\'s white paper. It includes first-order activation dynamics; the Gaussian active\nforce-length and exponential passive force-length curves; the Thelen force-velocity curve, including\nlengthening (max eccentric force 1.8 &times; F0), with Vmax = (5 + 5a) &times; optimal fiber length;\npennation with constant muscle width (5&deg; at optimal length); and a nonlinear elastic tendon. Fiber\nlength is found by integrating fiber velocity, which comes from the inverse force-velocity curve (with\nJohn\'s damping and numerical constants). Integration uses a 2-stage Rosenbrock method at 1000 steps per\ncycle; mean power is within about 0.3% of a much finer solution. The muscle-tendon unit\'s mid-excursion length is set so that\nthe fiber is at optimal length with the tendon at its slack length, and the simulation runs two cycles with the excitation repeated each cycle, so the reported cycle starts from steady state. As in OpenSim, a minimum activation of 0.01 is used in the\nactive-force term. Work and power are tendon force &times; muscle-tendon velocity.</li>\n<li><b>Thelen 2003, rigid tendon</b>: the same muscle equations with an inextensible tendon, so the\nimposed length change goes directly to the fibers. It is faster and useful for seeing the effect of\ntendon compliance.</li>\n<li><b>Original VML model</b>: the model used in the original Virtual Muscle Lab: rigid tendon, no passive\nforce, and a different (Hill-type) lengthening force-velocity curve.</li>\n</ul>\n<p>The Thelen models take a few seconds longer than the original model to optimize and to match power.</p>\n\n<h4>Notes on the model</h4>\n<ul>\n<li><b>Thelen models</b>: each simulation runs two full cycles with the excitation repeated every cycle.\nWork and mean power come from the second cycle, which is in steady state (residual activation and fiber\nlength carry over from the first), with mean power = net work per cycle &times; cycle frequency. The time\nseries and work loop show that cycle; the time series adds a further 25% so the decay after deactivation\nis visible, and only its 0&ndash;100% part adds up to the table values.</li>\n<li><b>Original VML model</b>: each simulation covers a single 125% window starting from rest, and work\nand mean power are computed over that whole window, as in the original lab.</li>\n<li>Maximum shortening velocity scales with activation in all three models (at activation 0.4 it is 70%\nof the maximum), so power falls faster at low activation than force alone would suggest.</li>\n<li>For the Thelen models, the exported time series also includes fiber length for each column, and\nthe position and velocity columns are those of the muscle-tendon unit.</li>\n<li>Velocity is positive during shortening and negative during lengthening; negative work means the\nmuscle is absorbing energy while being stretched.</li>\n</ul>\n</div>\n'
 
 # Thelen muscle model with full calculations
 def thelen_muscle(onoff, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, fl_effect=True, act_level=1.0):
@@ -424,8 +424,29 @@ def th_activation_batch(t, dt, onset_t, offset_t, act, tau_a, tau_d):
     return exc, a
 
 
+def th_activation_periodic(t, dt, steps_per_cycle, onsets_pct, offsets_pct, act, tau_a, tau_d):
+    """Excitation repeated every cycle (on between onset and offset, % of cycle) and
+    first-order activation dynamics, with tau_act while excitation >= activation and
+    tau_deact otherwise. Activation starts at zero."""
+    N, T = len(act), len(t)
+    phase = (np.arange(T) % steps_per_cycle) * (100.0 / steps_per_cycle)   # exact, no float drift
+    on = (phase[None, :] >= onsets_pct[:, None]) & (phase[None, :] <= offsets_pct[:, None])
+    exc = on * act[:, None]
+    r_a = np.broadcast_to(np.exp(-dt / np.asarray(tau_a, float)), (N,))
+    r_d = np.broadcast_to(np.exp(-dt / np.asarray(tau_d, float)), (N,))
+    a = np.zeros((N, T))
+    ai = np.zeros(N)
+    for i in range(1, T):
+        e = exc[:, i]
+        r = np.where(e >= ai, r_a, r_d)
+        ai = e + (ai - e) * r
+        a[:, i] = ai
+    return exc, a
+
+
 def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, tau_a, tau_d,
-                      Ls, tendon=True, fl_effect=True, series=False, steps_per_cycle=1000):
+                      Ls, tendon=True, fl_effect=True, series=False, steps_per_cycle=1000,
+                      n_cycles=2):
     """onsets/offsets in % of cycle, acts 0-1 (arrays of equal length N or scalars).
     excursion in mm (imposed on the muscle-tendon unit), tau in ms, Ls tendon slack length (m).
     Returns dict of arrays (length N) with work/power metrics; with series=True also the
@@ -443,13 +464,19 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
 
     exc_m = excursion / 1000.0
     dt = 1.0 / (steps_per_cycle * freq)
-    t = np.arange(0, 1.25 / freq + dt / 2, dt)
+    # Simulate n_cycles + 0.25 cycles with the excitation repeated every cycle, so that the
+    # last cycle starts from the periodic steady state (residual activation and fiber length
+    # carried over from the previous cycle). Work and power come from the last full cycle only;
+    # the returned series is the last cycle plus 25%, relabelled to start at t = 0.
+    t = np.arange(int(round((n_cycles + 0.25) * steps_per_cycle)) + 1) * dt
     T = len(t)
+    i0 = (n_cycles - 1) * steps_per_cycle                             # start of last full cycle
+    i1 = i0 + steps_per_cycle                                        # end of last full cycle
     pos = exc_m * np.sin(2 * np.pi * freq * t)                         # MTU length change (m)
     v_mt = -2 * np.pi * freq * exc_m * np.cos(2 * np.pi * freq * t)    # MTU shortening velocity (m/s)
 
-    exc, a = th_activation_batch(t, dt, onsets / 100 / freq, offsets / 100 / freq, acts,
-                                 tau_a / 1000.0, tau_d / 1000.0)
+    exc, a = th_activation_periodic(t, dt, steps_per_cycle, onsets, offsets, acts,
+                                    tau_a / 1000.0, tau_d / 1000.0)
     w = L0 * np.sin(TH_PENN0)
     all_fl = bool(fl_on.all())
 
@@ -511,8 +538,9 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
             f3, ft3 = fiber_vel(L3, A3, V3, M3, FL3)
             f0, fj, ftn = f3[:N], f3[N:2 * N], f3[2 * N:]
             ft = ft3[:N]
-            pw = F0 * ft * v_mt[i] * dt
-            work += pw; wpos += np.maximum(pw, 0); wneg += np.minimum(pw, 0)
+            if i0 <= i < i1:
+                pw = F0 * ft * v_mt[i] * dt
+                work += pw; wpos += np.maximum(pw, 0); wneg += np.minimum(pw, 0)
             if series:
                 force[:, i] = F0 * ft
                 lm_series[:, i] = lm
@@ -529,21 +557,26 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
         out = dict(work_actual=work, work_positive=wpos, work_negative=wneg,
                    power_actual=work * freq, power_positive=wpos * freq, power_negative=wneg * freq)
         if series:
-            out.update(t=t, cycle_pct=t * freq * 100, position=pos, position_mm=pos * 1000,
-                       velocity=v_mt, force=force, power=force * v_mt[None, :], excitation=exc,
-                       activation=a, fiber_length=lm_series)
+            out.update(_last_cycle_series(t, i0, freq, pos, v_mt, force, exc, a, lm_series))
         return out
 
-    pw = force * v_mt[None, :] * dt
+    pw = force[:, i0:i1] * v_mt[None, i0:i1] * dt
     out = dict(work_actual=pw.sum(1), work_positive=np.where(pw > 0, pw, 0).sum(1),
                work_negative=np.where(pw < 0, pw, 0).sum(1))
     out.update(power_actual=out['work_actual'] * freq, power_positive=out['work_positive'] * freq,
                power_negative=out['work_negative'] * freq)
     if series:
-        out.update(t=t, cycle_pct=t * freq * 100, position=pos, position_mm=pos * 1000,
-                   velocity=v_mt, force=force, power=force * v_mt[None, :], excitation=exc,
-                   activation=a, fiber_length=lm_series)
+        out.update(_last_cycle_series(t, i0, freq, pos, v_mt, force, exc, a, lm_series))
     return out
+
+
+def _last_cycle_series(t, i0, freq, pos, v_mt, force, exc, a, lm_series):
+    """Time series of the last full cycle plus 25%, with time reset to start at zero."""
+    s = slice(i0, None)
+    tt = t[s] - t[i0]
+    return dict(t=tt, cycle_pct=tt * freq * 100, position=pos[s], position_mm=pos[s] * 1000,
+                velocity=v_mt[s], force=force[:, s], power=force[:, s] * v_mt[None, s],
+                excitation=exc[:, s], activation=a[:, s], fiber_length=np.asarray(lm_series)[:, s])
 
 
 # ---------------------------------------------------------------------------
@@ -1475,8 +1508,10 @@ with ui.card():
                 fig, ax = plt.subplots(figsize=(5, 4.2) if is_mobile else (9, 5.2))
                 for lab, r, sty in traces:
                     d = r['sim_data']
-                    x = d['position_mm'].values
-                    y = d['force_total'].values
+                    # One steady-state cycle (0-100%), which closes on itself
+                    one = d['cycle_pct'].values <= 100 + 1e-9
+                    x = d['position_mm'].values[one]
+                    y = d['force_total'].values[one]
                     ax.plot(x, y, label=lab, **sty)
                     # Direction arrows at a few points while force is non-trivial
                     ymax = np.nanmax(y) if len(y) else 0
