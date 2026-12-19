@@ -7,7 +7,7 @@ from shiny import reactive
 from shiny.express import input, output, render, ui, output_args
 
 # Text for the "Instructions" tab
-INSTRUCTIONS_HTML = '<div class="vml-instructions">\n<h3>How to use this version of the Virtual Muscle Lab</h3>\n<p>This version simulates a muscle that is lengthened and shortened sinusoidally (a work-loop\nexperiment) and lets you compare a <b>rested baseline</b> muscle with a <b>fatigued</b> muscle\nthat has a lower maximum isometric force and slower deactivation. Its main use is to ask:\n<i>how much more activation does the fatigued muscle need to produce the same mean power?</i></p>\n<p>The app runs entirely in your web browser. The first load can take 10&ndash;30 seconds while\nPython starts up; after that, changes update within a few seconds.</p>\n\n<h4>Step 1. Set up the baseline muscle (left sidebar)</h4>\n<ol>\n<li><b>Muscle model</b>: choose the model at the top of the sidebar (see "The muscle models" below).\nThe default is the full Thelen (2003) model with a compliant tendon, as described by Chand John.\nFor that model, enter the <b>Tendon slack length (m)</b> (default 0.157 m, for vastus lateralis).\nBoth Thelen models also have a <b>Minimum activation</b> (default 0.004): the floor below which\nactivation never falls. It is needed numerically, but it leaves a little active force in relaxed muscle,\nwhich adds some negative work during lengthening, so keep it as low as the model stays stable.</li>\n<li><b>Onset and Offset (% of cycle)</b>: when excitation switches on and off within each cycle\n(0.1% steps). These matter only when optimization is off (Step 3).</li>\n<li><b>Excursion amplitude (mm)</b> and <b>Cycle frequency (Hz)</b>: the size and rate of the\nimposed length change. In the Thelen models this is applied to the whole muscle-tendon unit; with\na compliant tendon, the tendon takes up part of it.</li>\n<li><b>Muscle properties</b>: optimal length (m), max isometric force (N), max shortening velocity\n(fiber lengths/s), force-velocity curvature, and activation and deactivation time constants (ms).</li>\n<li><b>Activation level (0&ndash;1)</b>: the level of excitation while the muscle is "on"\n(1 = maximal). The slider moves in 0.01 steps.</li>\n</ol>\n\n<h4>Step 2. Set up the fatigued muscle</h4>\n<ol>\n<li>"Add fatigued condition" is on by default.</li>\n<li>Enter the <b>Fatigued max isometric force (N)</b> and <b>Fatigued deactivation time (ms)</b>.\nEvery other setting is shared with the baseline muscle. The fatigued force reduces only the active\n(cross-bridge) force: passive force and the tendon keep the baseline max isometric force, because\nfatigue does not soften titin, connective tissue or tendon.</li>\n<li>With <b>Match baseline mean power</b> checked (the default), the app automatically finds the\nfatigued activation that gives the same mean power as the baseline. A green line under the box\nreports the fatigued activation and how it compares with baseline (percent difference and ratio).\nIf the line is red, the fatigued muscle cannot reach the baseline power even at full activation;\nit then shows the closest it can get.</li>\n<li>Uncheck "Match baseline mean power" to set the fatigued activation yourself with its own slider.</li>\n</ol>\n\n<h4>Step 3. Optimize onset and offset</h4>\n<ol>\n<li>"Optimize Onset/Offset" is checked by default. For each condition, the app finds the onset and\noffset (to 0.1% of cycle) that maximize net work at that condition\'s activation level.</li>\n<li>The optimized onset and offset for both conditions are listed in the small table at the bottom\nof the page.</li>\n<li>If you uncheck it, both conditions use the Onset and Offset sliders instead.</li>\n</ol>\n\n<h4>Step 4. Pick a target power (optional)</h4>\n<ol>\n<li>Under "Find activation for a target power", type a mean power in watts and click\n<b>Find activation</b>.</li>\n<li>The app finds the baseline activation that produces that power and moves the slider there.\nThe fatigued condition then re-matches automatically.</li>\n<li>The slider shows the value rounded to 0.01; a blue note confirms the exact value being used\n(e.g., 0.652). Moving the slider yourself returns control to the slider.</li>\n<li>If the target is out of reach, a red message gives the range of power that is possible.</li>\n</ol>\n\n<h4>Step 5. Read the results</h4>\n<ul>\n<li><b>Work Loop tab</b>: force vs. excursion for the optimized baseline (solid blue) and optimized\nfatigued (dashed green) conditions. Arrows show the direction of travel.</li>\n<li><b>Results table</b> (below the work loop): total, positive and negative work (J) and mean,\npositive and negative power (W); the <b>passive work</b> from a separate passive cycle (same muscle and\nlength change with no excitation, as in a muscle work-loop experiment); <b>active work</b> and <b>active\npower</b> (total minus passive); and the activation level used for each column:\n  <ul>\n  <li><i>FV, FL, and FT</i>: full model at the Onset/Offset slider settings.</li>\n  <li><i>FV and FT</i>: same, with the force-length effect turned off.</li>\n  <li><i>FV and FL</i>: instantaneous activation and deactivation, active only during shortening\n  (25&ndash;75% of cycle).</li>\n  <li><i>F-V Only</i>: same as FV and FL, with the force-length effect turned off.</li>\n  <li><i>Optimized</i> / <i>Fatigued optimized</i>: the two conditions at their optimized onset/offset.\n  These are the ones that are matched for power.</li>\n  <li><i>Fatigued</i>: fatigued muscle at the Onset/Offset slider settings.</li>\n  </ul></li>\n<li><b>Interactive Workloop tab</b>: click on the force plot to reveal the cycle up to that point,\nso you can follow the work loop as it is traced out.</li>\n<li><b>Force-Velocity tab</b>: the muscle\'s force-velocity and power-velocity curves, with the range of\nvelocities reached in the current cycle shaded.</li>\n</ul>\n\n<h4>Step 6. Export the data</h4>\n<ul>\n<li><b>Download spreadsheet (.xlsx)</b>: one Excel file with two tabs. "Time series" has one row per\ntime step (0&ndash;125% of cycle) with position, velocity, and, for every column in the results\ntable, excitation, activation, force and power. "Settings &amp; summary" lists every setting\n(including exact activation levels and optimized onset/offset) and the results table.</li>\n<li><b>Time series (CSV)</b> and <b>Settings &amp; summary (CSV)</b>: the same data as separate files\nthat open directly in Excel.</li>\n<li>File names include the frequency, excursion and activation levels, so runs don\'t overwrite each other.</li>\n</ul>\n\n<h4>The muscle models</h4>\n<ul>\n<li><b>Thelen 2003, compliant tendon (Chand John)</b> (default): the complete Thelen2003Muscle model as\ndescribed in Chand T. John\'s white paper. It includes Thelen&rsquo;s first-order activation dynamics, whose time constants depend on activation\n(&tau;<sub>act</sub>(0.5 + 1.5a) while activating and &tau;<sub>deact</sub>/(0.5 + 1.5a) while deactivating, so\ndeactivation slows as activation falls), applied to activation above the minimum; the Gaussian active\nforce-length and exponential passive force-length curves; the Thelen force-velocity curve, including\nlengthening (max eccentric force 1.8 &times; F0), with Vmax = (5 + 5a) &times; optimal fiber length;\npennation with constant muscle width (5&deg; at optimal length); and a nonlinear elastic tendon. Fiber\nlength is found by integrating fiber velocity, which comes from the inverse force-velocity curve (with\nJohn\'s damping and numerical constants). Integration uses a 2-stage Rosenbrock method at 1000 steps per\ncycle; mean power is within about 0.3% of a much finer solution. The muscle-tendon unit\'s mid-excursion length is set so that\nthe fiber is at optimal length with the tendon at its slack length, and the simulation runs two cycles with the excitation repeated each cycle, so the reported cycle starts from steady state. Activation never falls below the minimum activation (default 0.004; OpenSim uses 0.01). Work and power are tendon force &times; muscle-tendon velocity.</li>\n<li><b>Thelen 2003, rigid tendon</b>: the same muscle equations with an inextensible tendon, so the\nimposed length change goes directly to the fibers. It is faster and useful for seeing the effect of\ntendon compliance.</li>\n<li><b>Original VML model</b>: the model used in the original Virtual Muscle Lab: rigid tendon, no passive\nforce, and a different (Hill-type) lengthening force-velocity curve.</li>\n</ul>\n<p>The Thelen models take a few seconds longer than the original model to optimize and to match power.</p>\n\n<h4>Notes on the model</h4>\n<ul>\n<li><b>Thelen models</b>: each simulation runs two full cycles with the excitation repeated every cycle.\nWork and mean power come from the second cycle, which is in steady state (residual activation and fiber\nlength carry over from the first), with mean power = net work per cycle &times; cycle frequency. The time\nseries and work loop show that cycle; the time series adds a further 25% so the decay after deactivation\nis visible, and only its 0&ndash;100% part adds up to the table values.</li>\n<li><b>Original VML model</b>: each simulation covers a single 125% window starting from rest, and work\nand mean power are computed over that whole window, as in the original lab.</li>\n<li>Maximum shortening velocity scales with activation in all three models (at activation 0.4 it is 70%\nof the maximum), so power falls faster at low activation than force alone would suggest.</li>\n<li>For the Thelen models, the exported time series also includes fiber length for each column, and\nthe position and velocity columns are those of the muscle-tendon unit.</li>\n<li>Velocity is positive during shortening and negative during lengthening; negative work means the\nmuscle is absorbing energy while being stretched.</li>\n</ul>\n</div>\n'
+INSTRUCTIONS_HTML = '<div class="vml-instructions">\n<h3>How to use this version of the Virtual Muscle Lab</h3>\n<p>This version simulates a muscle that is lengthened and shortened sinusoidally (a work-loop\nexperiment) and lets you compare a <b>rested baseline</b> muscle with a <b>fatigued</b> muscle\nthat has a lower maximum isometric force and slower deactivation. Its main use is to ask:\n<i>how much more activation does the fatigued muscle need to produce the same mean power?</i></p>\n<p>The app runs entirely in your web browser. The first load can take 10&ndash;30 seconds while\nPython starts up; after that, changes update within a few seconds.</p>\n\n<h4>Step 1. Set up the baseline muscle (left sidebar)</h4>\n<ol>\n<li><b>Muscle model</b>: choose the model at the top of the sidebar (see "The muscle models" below).\nThe default is the full Thelen (2003) model with a compliant tendon, as described by Chand John.\nFor that model, enter the <b>Tendon slack length (m)</b> (default 0.157 m, for vastus lateralis).\nBoth Thelen models also have a <b>Minimum activation</b> (default 0.004): the floor below which\nactivation never falls. It is needed numerically, but it leaves a little active force in relaxed muscle,\nwhich adds some negative work during lengthening, so keep it as low as the model stays stable.</li>\n<li><b>Onset and Offset (% of cycle)</b>: when excitation switches on and off within each cycle\n(0.1% steps). These matter only when optimization is off (Step 3).</li>\n<li><b>Excursion amplitude (mm)</b> and <b>Cycle frequency (Hz)</b>: the size and rate of the\nimposed length change. In the Thelen models this is applied to the whole muscle-tendon unit; with\na compliant tendon, the tendon takes up part of it.</li>\n<li><b>Muscle properties</b>: optimal length (m), max isometric force (N), max shortening velocity\n(fiber lengths/s), force-velocity curvature, and activation and deactivation time constants (ms).</li>\n<li><b>Activation level (0&ndash;1)</b>: the level of excitation while the muscle is "on"\n(1 = maximal). The slider moves in 0.01 steps.</li>\n</ol>\n\n<h4>Step 2. Set up the fatigued muscle</h4>\n<ol>\n<li>"Add fatigued condition" is on by default.</li>\n<li>Enter the <b>Fatigued max isometric force (N)</b> and <b>Fatigued deactivation time (ms)</b>.\nEvery other setting is shared with the baseline muscle. The fatigued force reduces only the active\n(cross-bridge) force: passive force and the tendon keep the baseline max isometric force, because\nfatigue does not soften titin, connective tissue or tendon.</li>\n<li>With <b>Match baseline mean power</b> checked (the default), the app automatically finds the\nfatigued activation that gives the same mean power as the baseline. A green line under the box\nreports the fatigued activation and how it compares with baseline (percent difference and ratio).\nIf the line is red, the fatigued muscle cannot reach the baseline power even at full activation;\nit then shows the closest it can get.</li>\n<li>Uncheck "Match baseline mean power" to set the fatigued activation yourself with its own slider.</li>\n</ol>\n\n<h4>Step 3. Optimize onset and offset</h4>\n<ol>\n<li>"Optimize Onset/Offset" is checked by default. For each condition, the app finds the onset and\noffset (to 0.1% of cycle) that maximize net work at that condition\'s activation level.</li>\n<li>The optimized onset and offset for both conditions are listed in the small table at the bottom\nof the page.</li>\n<li>If you uncheck it, both conditions use the Onset and Offset sliders instead.</li>\n</ol>\n\n<h4>Step 4. Pick a target power (optional)</h4>\n<ol>\n<li>Under "Find activation for a target power", type a mean power in watts and click\n<b>Find activation</b>.</li>\n<li>The app finds the baseline activation that produces that power and moves the slider there.\nThe fatigued condition then re-matches automatically.</li>\n<li>The slider shows the value rounded to 0.01; a blue note confirms the exact value being used\n(e.g., 0.652). Moving the slider yourself returns control to the slider.</li>\n<li>If the target is out of reach, a red message gives the range of power that is possible.</li>\n</ol>\n\n<h4>Step 5. Read the results</h4>\n<ul>\n<li><b>Work Loop tab</b>: force vs. excursion for the optimized baseline (solid blue) and optimized\nfatigued (dashed green) conditions. Arrows show the direction of travel.</li>\n<li><b>Results table</b> (below the work loop): total, positive and negative work (J) and mean,\npositive and negative power (W); the <b>passive work</b> from a separate passive cycle (same muscle and\nlength change with no excitation, as in a muscle work-loop experiment); <b>active work</b> and <b>active\npower</b> (total minus passive); and the activation level used for each column:\n  <ul>\n  <li><i>FV, FL, and FT</i>: full model at the Onset/Offset slider settings.</li>\n  <li><i>FV and FT</i>: same, with the force-length effect turned off.</li>\n  <li><i>FV and FL</i>: instantaneous activation and deactivation, active only during shortening\n  (25&ndash;75% of cycle).</li>\n  <li><i>F-V Only</i>: same as FV and FL, with the force-length effect turned off.</li>\n  <li><i>Optimized</i> / <i>Fatigued optimized</i>: the two conditions at their optimized onset/offset.\n  These are the ones that are matched for power.</li>\n  <li><i>Fatigued</i>: fatigued muscle at the Onset/Offset slider settings.</li>\n  </ul></li>\n<li><b>Interactive Workloop tab</b>: click on the force plot to reveal the cycle up to that point,\nso you can follow the work loop as it is traced out.</li>\n<li><b>Force-Velocity tab</b>: the muscle\'s force-velocity and power-velocity curves, with the range of\nvelocities reached in the current cycle shaded.</li>\n</ul>\n\n<h4>Step 6. Export the data</h4>\n<ul>\n<li><b>Download spreadsheet (.xlsx)</b>: one Excel file with two tabs. "Time series" has one row per\ntime step (0&ndash;125% of cycle) with position, velocity, and, for every column in the results\ntable, excitation, activation, force and power. "Settings &amp; summary" lists every setting\n(including exact activation levels and optimized onset/offset) and the results table.</li>\n<li><b>Time series (CSV)</b> and <b>Settings &amp; summary (CSV)</b>: the same data as separate files\nthat open directly in Excel.</li>\n<li>File names include the frequency, excursion and activation levels, so runs don\'t overwrite each other.</li>\n</ul>\n\n<h4>The muscle models</h4>\n<ul>\n<li><b>Thelen 2003, compliant tendon (Chand John)</b> (default): the complete Thelen2003Muscle model as\ndescribed in Chand T. John\'s white paper. It includes Thelen&rsquo;s first-order activation dynamics, whose time constants depend on activation\n(&tau;<sub>act</sub>(0.5 + 1.5a) while activating and &tau;<sub>deact</sub>/(0.5 + 1.5a) while deactivating, so\ndeactivation slows as activation falls), applied to activation above the minimum; the Gaussian active\nforce-length and exponential passive force-length curves; the Thelen force-velocity curve, including\nlengthening (max eccentric force 1.8 &times; F0), with Vmax = (5 + 5a) &times; optimal fiber length;\npennation with constant muscle width (5&deg; at optimal length); and a nonlinear elastic tendon. Fiber\nlength is found by integrating fiber velocity, which comes from the inverse force-velocity curve (with\nJohn\'s damping and numerical constants). Integration uses a 2-stage Rosenbrock method at 1000 steps per\ncycle; mean power is within about 0.3% of a much finer solution. The muscle-tendon unit\'s mid-excursion length is set so that\nthe fiber is at optimal length with the tendon at its slack length, and the simulation runs two cycles with the excitation repeated each cycle, so the reported cycle starts from steady state. Activation never falls below the minimum activation (default 0.004; OpenSim uses 0.01). Work and power are tendon force &times; muscle-tendon velocity.</li>\n<li><b>Thelen 2003, rigid tendon</b>: the same muscle equations with an inextensible tendon, so the\nimposed length change goes directly to the fibers. It is faster and useful for seeing the effect of\ntendon compliance.</li>\n<li><b>Original VML model</b>: the model used in the original Virtual Muscle Lab: rigid tendon, no passive\nforce, and a different (Hill-type) lengthening force-velocity curve.</li>\n</ul>\n<p>The Thelen models take a few seconds longer than the original model to optimize and to match power.</p>\n\n<h4>Activation dynamics (Thelen models)</h4>\n<p>The <b>Activation dynamics</b> menu (under Muscle model) chooses how excitation becomes activation in\nboth Thelen models. The original VML model always keeps its own first-order dynamics.</p>\n<ul>\n<li><b>Thelen 2003</b> (default): first-order activation with activation-dependent time constants, as\ndescribed under the muscle models above.</li>\n<li><b>Hatze 1981 with length-dependent Ca&sup2;&#8314; sensitivity</b>, as given by Kistemaker, Van Soest\n&amp; Bobbert (2005, J Biomech 38:1816&ndash;1821), Eqs. 1&ndash;3 and Table 1. Relative free Ca&sup2;&#8314;\n(&gamma;) follows stimulation through d&gamma;/dt = m(STIM &minus; &gamma;). Active state is\nq = (q&#8320; + (&rho;&gamma;)&sup3;)/(1 + (&rho;&gamma;)&sup3;), with &rho; = c&eta;(k &minus; 1)/(k &minus; l)&middot;l and\nl = fiber length / optimal fiber length. Parameters: m = 11.25 s&#8315;&sup1; (1/m = 88.9 ms),\nc = 1.373&times;10&#8315;&#8308;, &eta; = 52,700, q&#8320; = 0.005, k = 2.90. Because the active state is a steep\nfunction of Ca&sup2;&#8314;, relaxation slows as stimulation rises: with these values, q falls to half in about\n176 ms after STIM = 1.0 but 36 ms after STIM = 0.15.</li>\n<li><b>Hatze 1981 without length dependence</b>: the same, with &rho; fixed at its value at optimal length\n(&rho; = c&eta;), to isolate the effect of length-dependent Ca&sup2;&#8314; sensitivity.</li>\n</ul>\n<p><b>Choices made in this implementation</b> (not specified in the paper):</p>\n<ol>\n<li><b>Parameter values</b> are those of Table 1, which were fitted to rat and rabbit fast-twitch fibres.\nThey have not been adjusted for human vastus lateralis.</li>\n<li><b>Ca&sup2;&#8314; rise and decay can have different rate constants.</b> The two time-constant boxes become\n1/m for Ca&sup2;&#8314; rise and for Ca&sup2;&#8314; decay; both default to 88.9 ms, which is Hatze\'s model exactly.</li>\n<li><b>Fatigue</b> slows Ca&sup2;&#8314; decay only (the fatigued box sets the decay time constant; default\n1.5 &times; 88.9 = 133 ms) and reduces active force through the fatigued max isometric force, as for\nthe Thelen dynamics. Ca&sup2;&#8314; sensitivity is not changed with fatigue.</li>\n<li><b>Maximum shortening velocity scales with active state</b>: Vmax = (5 + 5q) &times; optimal fiber\nlength, the same form the Thelen model uses with activation a.</li>\n<li><b>Length</b> in &rho; is the fiber (contractile element) length, which with the compliant tendon is\ncomputed at every time step, so active state responds to fiber length within the cycle.</li>\n<li><b>Minimum activation</b> is Hatze\'s q&#8320; = 0.005; the Minimum activation box applies only to the\nThelen dynamics.</li>\n<li><b>Columns with force-length turned off</b> (FV and FT, F-V Only) keep length-dependent Ca&sup2;&#8314;\nsensitivity, because it is part of activation, not of the force-length curve.</li>\n<li><b>The activation slider sets STIM</b>, and the power search and fatigue matching solve for STIM. The\nresults table and export also report the peak active state in the cycle, which differs from STIM.</li>\n<li><b>STIM is not mapped to firing rate.</b> (The paper\'s text gives STIM = 0.055 &times; frequency, but its\nTable 2 implies 0.0055.)</li>\n<li>The optimizer cannot start from the original model\'s timing (Hatze\'s slower relaxation moves the\noptimal offset much earlier), so it starts from a coarse grid; updates take about 15&ndash;20 s instead of about 10 s.</li>\n</ol>\n\n<h4>Notes on the model</h4>\n<ul>\n<li><b>Thelen models</b>: each simulation runs two full cycles with the excitation repeated every cycle.\nWork and mean power come from the second cycle, which is in steady state (residual activation and fiber\nlength carry over from the first), with mean power = net work per cycle &times; cycle frequency. The time\nseries and work loop show that cycle; the time series adds a further 25% so the decay after deactivation\nis visible, and only its 0&ndash;100% part adds up to the table values.</li>\n<li><b>Original VML model</b>: each simulation covers a single 125% window starting from rest, and work\nand mean power are computed over that whole window, as in the original lab.</li>\n<li>Maximum shortening velocity scales with activation in all three models (at activation 0.4 it is 70%\nof the maximum), so power falls faster at low activation than force alone would suggest.</li>\n<li>For the Thelen models, the exported time series also includes fiber length for each column, and\nthe position and velocity columns are those of the muscle-tendon unit.</li>\n<li>Velocity is positive during shortening and negative during lengthening; negative work means the\nmuscle is absorbing energy while being stretched.</li>\n</ul>\n</div>\n'
 
 # Thelen muscle model with full calculations
 def thelen_muscle(onoff, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, fl_effect=True, act_level=1.0):
@@ -453,13 +453,78 @@ def th_activation_periodic(t, dt, steps_per_cycle, onsets_pct, offsets_pct, act,
     return exc, a
 
 
+# ---------------------------------------------------------------------------
+# Hatze (1981) activation dynamics, as simplified by Kistemaker, Van Soest & Bobbert (2005),
+# J Biomech 38:1816-1821, Eqs. 1-3 and Table 1:
+#   d(gamma)/dt = m (STIM - gamma)                       relative free Ca2+ (0-1)
+#   q = (q0 + (rho gamma)^3) / (1 + (rho gamma)^3)       active state
+#   rho = c eta (k - 1) / (k - l) * l,  l = CE length / optimal CE length
+# Length-dependent Ca2+ sensitivity (LDCS) enters through rho. Without LDCS, rho is fixed at
+# its value at optimal length (l = 1), i.e. rho = c eta.
+# Choice made here (not in the paper): separate rate constants for Ca2+ rise and decay, so
+# fatigue can slow Ca2+ removal; with equal values this is Hatze's model exactly.
+# ---------------------------------------------------------------------------
+HZ_M = 11.25          # s^-1  (time constant 1/m = 88.9 ms)
+HZ_C = 1.373e-4
+HZ_ETA = 52700.0
+HZ_Q0 = 0.005
+HZ_K = 2.90
+HZ_TAU_MS = 1000.0 / HZ_M
+
+
+def hatze_rho(lbar, ldcs=True):
+    if not ldcs:
+        return HZ_C * HZ_ETA
+    lbar = np.minimum(lbar, HZ_K - 0.05)      # rho diverges at l = k (2.9 x optimal length)
+    return HZ_C * HZ_ETA * (HZ_K - 1.0) / (HZ_K - lbar) * lbar
+
+
+def hatze_q(gamma, lbar, ldcs=True):
+    """Active state q from relative Ca2+ and relative CE length (Kistemaker et al. 2005, Eq. 2)."""
+    x = (hatze_rho(lbar, ldcs) * gamma) ** 3
+    return (HZ_Q0 + x) / (1.0 + x)
+
+
+def hatze_calcium_periodic(t, dt, steps_per_cycle, onsets_pct, offsets_pct, stim, tau_rise, tau_decay):
+    """Stimulation STIM repeated every cycle and relative Ca2+ (gamma), from
+    d(gamma)/dt = (STIM - gamma)/tau, tau = tau_rise while STIM > gamma, tau_decay otherwise
+    (exact exponential update per step). Returns STIM and gamma (N x T)."""
+    N, T = len(stim), len(t)
+    phase = (np.arange(T) % steps_per_cycle) * (100.0 / steps_per_cycle)
+    on = (phase[None, :] >= onsets_pct[:, None]) & (phase[None, :] <= offsets_pct[:, None])
+    u_all = on * stim[:, None]
+    tr = np.broadcast_to(np.asarray(tau_rise, float), (N,))
+    td = np.broadcast_to(np.asarray(tau_decay, float), (N,))
+    e_r, e_d = np.exp(-dt / tr), np.exp(-dt / td)
+    g = np.zeros((N, T))
+    h = np.zeros(N)
+    for i in range(1, T):
+        u = u_all[:, i - 1]
+        e = np.where(u > h, e_r, e_d)
+        h = u + (h - u) * e
+        g[:, i] = h
+    return u_all, g
+
+
+ACT_MODELS = {
+    "thelen": "Thelen 2003 (first order, activation-dependent time constants)",
+    "hatze": "Hatze 1981 with length-dependent Ca\u00b2\u207a sensitivity (Kistemaker et al. 2005)",
+    "hatze_noldcs": "Hatze 1981 without length dependence",
+}
+
+
 def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, tau_a, tau_d,
                       Ls, tendon=True, fl_effect=True, series=False, steps_per_cycle=1000,
-                      n_cycles=2, active_scale=1.0, min_act=TH_MIN_ACT):
+                      n_cycles=2, active_scale=1.0, min_act=TH_MIN_ACT, act_model="thelen"):
     """onsets/offsets in % of cycle, acts 0-1 (arrays of equal length N or scalars).
     excursion in mm (imposed on the muscle-tendon unit), tau in ms, Ls tendon slack length (m).
     Returns dict of arrays (length N) with work/power metrics; with series=True also the
-    time series (N x T) of force, power, activation, excitation, fiber length."""
+    time series (N x T) of force, power, activation, excitation, fiber length.
+    act_model: "thelen" (acts = activation level; tau_a/tau_d = activation/deactivation time
+    constants) or "hatze"/"hatze_noldcs" (acts = STIM; tau_a/tau_d = Ca2+ rise/decay time
+    constants 1/m, in ms; activation = Hatze active state q)."""
+    hatze = act_model in ("hatze", "hatze_noldcs")
+    ldcs = act_model == "hatze"
     onsets = np.atleast_1d(np.asarray(onsets, float))
     offsets = np.atleast_1d(np.asarray(offsets, float))
     acts = np.atleast_1d(np.asarray(acts, float))
@@ -487,8 +552,13 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
     pos = exc_m * np.sin(2 * np.pi * freq * t)                         # MTU length change (m)
     v_mt = -2 * np.pi * freq * exc_m * np.cos(2 * np.pi * freq * t)    # MTU shortening velocity (m/s)
 
-    exc, a = th_activation_periodic(t, dt, steps_per_cycle, onsets, offsets, acts,
-                                    tau_a / 1000.0, tau_d / 1000.0, min_act=min_act)
+    if hatze:
+        # "a" holds relative Ca2+ (gamma); active state q is computed from gamma and CE length
+        exc, a = hatze_calcium_periodic(t, dt, steps_per_cycle, onsets, offsets, acts,
+                                        tau_a / 1000.0, tau_d / 1000.0)
+    else:
+        exc, a = th_activation_periodic(t, dt, steps_per_cycle, onsets, offsets, acts,
+                                        tau_a / 1000.0, tau_d / 1000.0, min_act=min_act)
     w = L0 * np.sin(TH_PENN0)
     all_fl = bool(fl_on.all())
 
@@ -497,8 +567,14 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
 
     def pe_fun(lb, m):
         return th_passive_fl(lb) if all_fl else np.where(m, th_passive_fl(lb), 0.0)
-    vmax_a = (Vx / 2.0) * (1.0 + a) * L0                                # (5 + 5a) L0 for Vx = 10
+    def active_state(g, lbar):
+        """Activation used by the contractile element: Thelen activation as is, or Hatze q."""
+        return hatze_q(g, lbar, ldcs) if hatze else g
 
+    def vmax_of(act):
+        return (Vx / 2.0) * (1.0 + act) * L0                            # (5 + 5a) L0 for Vx = 10
+
+    act_series = None
     if not tendon:
         # Rigid tendon: all MTU length change goes to the fibers (constant width w)
         proj = L0 * np.cos(TH_PENN0) + pos
@@ -507,7 +583,9 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
         vm = -v_mt * cosal                                             # fiber velocity, lengthening +
         lbar = lm / L0
         m2 = fl_on[:, None]
-        F_fiber = (k_act[:, None] * a * fl_fun(lbar[None, :], m2) * th_fv_forward(vm[None, :] / vmax_a, af)
+        act_series = active_state(a, lbar[None, :])
+        vmax_a = vmax_of(act_series)
+        F_fiber = (k_act[:, None] * act_series * fl_fun(lbar[None, :], m2) * th_fv_forward(vm[None, :] / vmax_a, af)
                    + pe_fun(lbar[None, :], m2))
         force = F0[:, None] * F_fiber * cosal[None, :]
         lm_series = np.broadcast_to(lm, (N, T))
@@ -515,21 +593,22 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
         lmt0 = L0 * np.cos(TH_PENN0) + Ls
         lmt = lmt0 + pos
 
-        def fiber_vel(lm, ai, vmax_i, lmt_i, m, k):
+        def fiber_vel(lm, gi, lmt_i, m, k):
             sa = np.clip(w / lm, 0, 0.999999)
             ca = np.sqrt(1 - sa ** 2)
             lt = lmt_i - lm * ca
             ft = th_tendon_force((lt - Ls) / Ls)
             lbar = lm / L0
+            ai = active_state(gi, lbar)            # Thelen: >= min_act; Hatze: >= q0
             fce = ft / ca - pe_fun(lbar, m)
-            fa = k * ai * fl_fun(lbar, m)          # ai >= min_act from the activation dynamics
-            return vmax_i * th_fv_inverse(fce, fa, af), ft
+            fa = k * ai * fl_fun(lbar, m)
+            return vmax_of(ai) * th_fv_inverse(fce, fa, af), ft
 
         # Initial fiber length: static equilibrium (zero fiber velocity) at t = 0
         lo, hi = np.full(N, 0.5 * L0), np.full(N, 1.5 * L0)
         for _ in range(60):
             mid = 0.5 * (lo + hi)
-            v_mid, _ = fiber_vel(mid, a[:, 0], vmax_a[:, 0], lmt[0], fl_on, k_act)
+            v_mid, _ = fiber_vel(mid, a[:, 0], lmt[0], fl_on, k_act)
             hi = np.where(v_mid > 0, mid, hi)
             lo = np.where(v_mid > 0, lo, mid)
         lm = 0.5 * (lo + hi)
@@ -538,7 +617,8 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
         lm_series = np.empty((N, T)) if series else None
         work = np.zeros(N); wpos = np.zeros(N); wneg = np.zeros(N)
         a_next = np.concatenate([a[:, 1:], a[:, -1:]], axis=1)
-        vmax_next = np.concatenate([vmax_a[:, 1:], vmax_a[:, -1:]], axis=1)
+        if hatze and series:
+            act_series = np.empty((N, T))
         lmt_next = np.concatenate([lmt[1:], lmt[-1:]])
         FL3 = np.concatenate([fl_on, fl_on, fl_on])
         K3 = np.concatenate([k_act, k_act, k_act])
@@ -546,9 +626,8 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
             # One stacked call: f(l, t_i), f(l + h, t_i) for the Jacobian, f(l, t_i+1) for df/dt
             L3 = np.concatenate([lm, lm + h, lm])
             A3 = np.concatenate([a[:, i], a[:, i], a_next[:, i]])
-            V3 = np.concatenate([vmax_a[:, i], vmax_a[:, i], vmax_next[:, i]])
             M3 = np.concatenate([np.full(N, lmt[i]), np.full(N, lmt[i]), np.full(N, lmt_next[i])])
-            f3, ft3 = fiber_vel(L3, A3, V3, M3, FL3, K3)
+            f3, ft3 = fiber_vel(L3, A3, M3, FL3, K3)
             f0, fj, ftn = f3[:N], f3[N:2 * N], f3[2 * N:]
             ft = ft3[:N]
             if i0 <= i < i1:
@@ -557,6 +636,8 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
             if series:
                 force[:, i] = F0 * ft
                 lm_series[:, i] = lm
+                if act_series is not None:
+                    act_series[:, i] = active_state(a[:, i], lm / L0)
             if i < T - 1:
                 # 2-stage Rosenbrock (ROS2: L-stable, 2nd order) for the stiff tendon-fiber system.
                 # Time-dependent forcing is handled by the df/dt term.
@@ -564,13 +645,16 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
                 ft_dt = ftn - f0
                 den = 1.0 - ROS_G * dt * J
                 k1 = (f0 + ROS_G * ft_dt) / den
-                f2, _ = fiber_vel(lm + dt * k1, a_next[:, i], vmax_next[:, i], lmt_next[i], fl_on, k_act)
+                f2, _ = fiber_vel(lm + dt * k1, a_next[:, i], lmt_next[i], fl_on, k_act)
                 k2 = (f2 - 2.0 * k1 - ROS_G * ft_dt) / den
                 lm = lm + dt * (1.5 * k1 + 0.5 * k2)
         out = dict(work_actual=work, work_positive=wpos, work_negative=wneg,
                    power_actual=work * freq, power_positive=wpos * freq, power_negative=wneg * freq)
         if series:
-            out.update(_last_cycle_series(t, i0, freq, pos, v_mt, force, exc, a, lm_series))
+            out.update(_last_cycle_series(t, i0, freq, pos, v_mt, force, exc,
+                                          act_series if hatze else a, lm_series))
+            if hatze:
+                out['calcium'] = a[:, i0:]
         return out
 
     pw = force[:, i0:i1] * v_mt[None, i0:i1] * dt
@@ -579,7 +663,9 @@ def thelen_full_batch(onsets, offsets, acts, freq, excursion, L0, F0, Vx, af, ta
     out.update(power_actual=out['work_actual'] * freq, power_positive=out['work_positive'] * freq,
                power_negative=out['work_negative'] * freq)
     if series:
-        out.update(_last_cycle_series(t, i0, freq, pos, v_mt, force, exc, a, lm_series))
+        out.update(_last_cycle_series(t, i0, freq, pos, v_mt, force, exc, act_series, lm_series))
+        if hatze:
+            out['calcium'] = a[:, i0:]
     return out
 
 
@@ -746,10 +832,10 @@ METRIC_KEYS = ['work_actual', 'work_positive', 'work_negative',
 
 
 def _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, active_scale=1.0,
-                 min_act=TH_MIN_ACT):
+                 min_act=TH_MIN_ACT, act_model="thelen"):
     return dict(freq=freq, excursion=excursion, L0=L0, F0=F0, Vx=Vx, af=af, tau_a=tau_a,
                 tau_d=tau_d, Ls=Ls, tendon=(model == "thelen_ct"), active_scale=active_scale,
-                min_act=min_act)
+                min_act=min_act, act_model=act_model)
 
 
 def _full_to_result(t, cycle_pct, position, position_mm, mtu_vel, lm, force, excitation, activation,
@@ -770,7 +856,8 @@ def _full_to_result(t, cycle_pct, position, position_mm, mtu_vel, lm, force, exc
     return out
 
 
-def simulate_many(model, specs, freq, excursion, L0, Vx, af, Ls, min_act=TH_MIN_ACT):
+def simulate_many(model, specs, freq, excursion, L0, Vx, af, Ls, min_act=TH_MIN_ACT,
+                  act_model="thelen"):
     """specs: list of dicts with onoff, F0, tau_a, tau_d, act_level, fl_effect and optional
     active_scale (fatigue: fraction of F0 available as active force).
     Full models run all specs in one batch."""
@@ -786,34 +873,41 @@ def simulate_many(model, specs, freq, excursion, L0, Vx, af, Ls, min_act=TH_MIN_
                               [sp['tau_d'] for sp in specs], Ls, tendon=(model == "thelen_ct"),
                               fl_effect=[sp.get('fl_effect', True) for sp in specs], series=True,
                               active_scale=[sp.get('active_scale', 1.0) for sp in specs],
-                              min_act=min_act)
+                              min_act=min_act, act_model=act_model)
     except Exception as e:
         print(f"Error in full Thelen model: {e}")
         return [None] * len(specs)
-    return [_full_to_result(r['t'], r['cycle_pct'], r['position'], r['position_mm'], r['velocity'],
-                            r['fiber_length'][b], r['force'][b], r['excitation'][b],
-                            r['activation'][b], {k: r[k][b] for k in METRIC_KEYS})
-            for b in range(len(specs))]
+    out = [_full_to_result(r['t'], r['cycle_pct'], r['position'], r['position_mm'], r['velocity'],
+                           r['fiber_length'][b], r['force'][b], r['excitation'][b],
+                           r['activation'][b], {k: r[k][b] for k in METRIC_KEYS})
+           for b in range(len(specs))]
+    if 'calcium' in r:
+        for b, res in enumerate(out):
+            res['sim_data']['calcium'] = r['calcium'][b]
+    return out
 
 
 _OPT_CACHE = {}
 
 
 def optimize_model(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, act_level=1.0,
-                   refine_from=None, active_scale=1.0, min_act=TH_MIN_ACT):
+                   refine_from=None, active_scale=1.0, min_act=TH_MIN_ACT, act_model="thelen"):
     """Same return format as thelen_muscle_opt: (result, onset, offset, mean power).
     Full-model results are cached, so repeating an optimization is free."""
     if model == "legacy":
         return thelen_muscle_opt(freq, excursion, L0, F0 * active_scale, Vx, af, tau_a, tau_d,
                                  act_level=act_level)
-    key = (model, round(float(act_level), 6), freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls,
-           round(float(active_scale), 9), round(float(min_act), 9))
+    key = (model, act_model, round(float(act_level), 6), freq, excursion, L0, F0, Vx, af, tau_a,
+           tau_d, Ls, round(float(active_scale), 9), round(float(min_act), 9))
     if key in _OPT_CACHE:
         return _OPT_CACHE[key]
-    p = _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, active_scale, min_act)
+    p = _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, active_scale, min_act,
+                     act_model)
     try:
         center = None
-        if refine_from is None:
+        # The original model's optimum is a good start for Thelen activation; Hatze's slower
+        # relaxation moves the optimum, so it starts from the full coarse grid instead.
+        if refine_from is None and act_model == "thelen":
             # Start from the original model's optimum (cheap, and within a few % of the answer)
             _, c_on, c_off, _ = thelen_muscle_opt(freq, excursion, L0, F0 * active_scale, Vx, af,
                                                   tau_a, tau_d, act_level=max(act_level, 0.05))
@@ -825,6 +919,8 @@ def optimize_model(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, act
         return None, None, None, None
     res = _full_to_result(rb['t'], rb['cycle_pct'], rb['position'], rb['position_mm'], rb['velocity'],
                           rb['fiber_length'], rb['force'], rb['excitation'], rb['activation'], rb)
+    if 'calcium' in rb:
+        res['sim_data']['calcium'] = rb['calcium']
     res['best_onset'], res['best_offset'] = on, off
     out = (res, on, off, res['power_actual'])
     if len(_OPT_CACHE) > 200:
@@ -834,19 +930,20 @@ def optimize_model(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, act
 
 
 def find_activation_model(model, target, use_opt, onoff, freq, excursion, L0, F0, Vx, af,
-                          tau_a, tau_d, Ls, active_scale=1.0, min_act=TH_MIN_ACT):
+                          tau_a, tau_d, Ls, active_scale=1.0, min_act=TH_MIN_ACT, act_model="thelen"):
     if model == "legacy":
         return find_activation_for_power(target, use_opt, onoff, freq, excursion, L0,
                                          F0 * active_scale, Vx, af, tau_a, tau_d)
-    p = _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, active_scale, min_act)
+    p = _full_params(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls, active_scale, min_act,
+                     act_model)
 
     def opt_fn(a, guess):
         r, on, off, pw = optimize_model(model, freq, excursion, L0, F0, Vx, af, tau_a, tau_d, Ls,
                                         act_level=a, refine_from=guess, active_scale=active_scale,
-                                        min_act=min_act)
+                                        min_act=min_act, act_model=act_model)
         return on, off, pw
     center = None
-    if use_opt:
+    if use_opt and act_model == "thelen":
         _, c_on, c_off, _ = thelen_muscle_opt(freq, excursion, L0, F0 * active_scale, Vx, af,
                                               tau_a, tau_d, act_level=1.0)
         if c_on is not None:
@@ -909,7 +1006,7 @@ def fat_match_result():
         current_model(), target, use_opt, [input.onset(), input.offset()],
         input.cycle_freq(), input.excursion(), input.length_optimal(),
         input.max_isometric_force(), input.max_velocity(), input.force_velocity_curvature(),
-        input.activation_time(), input.fat_tau_d(), current_Ls(), min_act=current_min_act(), active_scale=fat_active_scale())
+        input.activation_time(), input.fat_tau_d(), current_Ls(), min_act=current_min_act(), active_scale=fat_active_scale(), act_model=current_act_model())
     r['target'] = target
     return r
 
@@ -919,14 +1016,14 @@ def fat_match_paragraph():
         return ui.div()
     base_act = current_activation()
     if r['found']:
-        msg = f"Fatigued activation {r['act']:.3f} matches baseline mean power ({r['target']:.1f} W)."
+        msg = f"Fatigued {act_word()} {r['act']:.3f} matches baseline mean power ({r['target']:.1f} W)."
         if base_act > 0:
             msg += (f" That is {100 * (r['act'] / base_act - 1):+.1f}% relative to baseline "
-                    f"activation {base_act:.3f} (ratio {r['act'] / base_act:.3f}).")
+                    f"{act_word()} {base_act:.3f} (ratio {r['act'] / base_act:.3f}).")
         color = "#1b5e20"
     else:
         msg = (f"Fatigued can't reach baseline mean power ({r['target']:.1f} W): its range is "
-               f"{r['pmin']:.1f} to {r['pmax']:.1f} W. Showing the closest, activation "
+               f"{r['pmin']:.1f} to {r['pmax']:.1f} W. Showing the closest, {act_word()} "
                f"{r['act']:.3f} ({r['power']:.1f} W).")
         color = "#b71c1c"
     return ui.p(msg, style=f"color:{color}; font-size:0.85em; font-weight:bold; margin:4px 0 6px 0;")
@@ -953,6 +1050,44 @@ def _clear_exact_act_fat_on_slider_move():
 def current_model():
     m = input.model()
     return m if m in MODEL_CHOICES else "thelen_ct"
+
+_act_family = reactive.Value("thelen")
+
+@reactive.effect
+def _relabel_for_act_model():
+    fam = "hatze" if is_hatze() else "thelen"
+    with reactive.isolate():
+        prev = _act_family()
+    if fam == prev:
+        return
+    _act_family.set(fam)
+    if fam == "hatze":
+        tau = round(HZ_TAU_MS, 1)
+        ui.update_numeric("activation_time", label="Ca²⁺ rise time constant, 1/m (ms)", value=tau)
+        ui.update_numeric("deactivation_time", label="Ca²⁺ decay time constant, 1/m (ms)", value=tau)
+        ui.update_numeric("fat_tau_d", label="Fatigued Ca²⁺ decay time constant (ms)",
+                          value=round(1.5 * tau, 1))
+        ui.update_slider("activation_level", label="Stimulation, STIM (0-1)")
+        ui.update_slider("fat_activation_level", label="Fatigued stimulation, STIM (0-1)")
+    else:
+        ui.update_numeric("activation_time", label="Activation time (ms)", value=10)
+        ui.update_numeric("deactivation_time", label="Deactivation time (ms)", value=40)
+        ui.update_numeric("fat_tau_d", label="Fatigued deactivation time (ms)", value=60)
+        ui.update_slider("activation_level", label="Activation level (0-1)")
+        ui.update_slider("fat_activation_level", label="Fatigued activation level (0-1)")
+
+def current_act_model():
+    """Activation dynamics for the Thelen muscle models (the original VML model keeps its own)."""
+    if current_model() == "legacy":
+        return "thelen"
+    v = input.act_model()
+    return v if v in ACT_MODELS else "thelen"
+
+def act_word():
+    return "stimulation (STIM)" if is_hatze() else "activation"
+
+def is_hatze():
+    return current_act_model() in ("hatze", "hatze_noldcs")
 
 def current_min_act():
     v = input.min_act()
@@ -988,14 +1123,14 @@ def run_fatigue():
                                      tau_a=input.activation_time(), tau_d=input.fat_tau_d(),
                                      act_level=act)],
                         input.cycle_freq(), input.excursion(), input.length_optimal(),
-                        input.max_velocity(), input.force_velocity_curvature(), current_Ls(), min_act=current_min_act())[0]
+                        input.max_velocity(), input.force_velocity_curvature(), current_Ls(), min_act=current_min_act(), act_model=current_act_model())[0]
     opt = None
     if input.optimize():
         opt, _, _, _ = optimize_model(model, input.cycle_freq(), input.excursion(),
                                       input.length_optimal(), input.max_isometric_force(),
                                       input.max_velocity(), input.force_velocity_curvature(),
                                       input.activation_time(), input.fat_tau_d(), current_Ls(), min_act=current_min_act(),
-                                      act_level=act, active_scale=fat_active_scale())
+                                      act_level=act, active_scale=fat_active_scale(), act_model=current_act_model())
     return sim, opt
 
 # Traces drawn in the figures: the optimized baseline and (if on) the optimized
@@ -1048,7 +1183,7 @@ def run_simulation():
              theo,                              # FV and FL
              dict(theo, fl_effect=False),       # F-V Only
              dict(base, fl_effect=False)]       # FV and FT (force-length off)
-    sim_results, theoretical_results, fv_only_results, fv_ft_results = simulate_many(model, specs, **common)
+    sim_results, theoretical_results, fv_only_results, fv_ft_results = simulate_many(model, specs, **common, act_model=current_act_model())
 
     # Compute optimized results only when checkbox is checked
     opt_results = None
@@ -1057,8 +1192,7 @@ def run_simulation():
             model, input.cycle_freq(), input.excursion(), input.length_optimal(),
             input.max_isometric_force(), input.max_velocity(),
             input.force_velocity_curvature(), input.activation_time(),
-            input.deactivation_time(), current_Ls(), min_act=current_min_act(), act_level=current_activation()
-        )
+            input.deactivation_time(), current_Ls(), min_act=current_min_act(), act_level=current_activation(), act_model=current_act_model())
 
     return sim_results, theoretical_results, opt_results, fv_only_results, fv_ft_results
 
@@ -1077,8 +1211,7 @@ def _run_activation_search():
         input.cycle_freq(), input.excursion(), input.length_optimal(),
         input.max_isometric_force(), input.max_velocity(),
         input.force_velocity_curvature(), input.activation_time(),
-        input.deactivation_time(), current_Ls(), min_act=current_min_act()
-    )
+        input.deactivation_time(), current_Ls(), min_act=current_min_act(), act_model=current_act_model())
     res['target'] = float(target)
     res['use_opt'] = use_opt
     res['fat'] = None
@@ -1088,8 +1221,7 @@ def _run_activation_search():
             input.cycle_freq(), input.excursion(), input.length_optimal(),
             input.max_isometric_force(), input.max_velocity(),
             input.force_velocity_curvature(), input.activation_time(),
-            input.fat_tau_d(), current_Ls(), min_act=current_min_act(), active_scale=fat_active_scale()
-        )
+            input.fat_tau_d(), current_Ls(), min_act=current_min_act(), active_scale=fat_active_scale(), act_model=current_act_model())
         res['fat'] = fat
         fat_slider = round(fat['act'], 2)
         _exact_act_fat.set(dict(exact=fat['act'], slider=fat_slider))
@@ -1163,9 +1295,14 @@ def passive_runs():
              dict(base, fl_effect=True, active_scale=fat_active_scale() if fatigue_enabled() else 1.0)]
     res = simulate_many(model, specs, input.cycle_freq(), input.excursion(), input.length_optimal(),
                         input.max_velocity(), input.force_velocity_curvature(), current_Ls(),
-                        min_act=current_min_act())
+                        min_act=current_min_act(), act_model=current_act_model())
     keys = ["fl", "nofl", "fat"]
     return {k: (float(r['work_actual']) if r is not None else None) for k, r in zip(keys, res)}
+
+def peak_activation(r):
+    d = r['sim_data']
+    one = d['cycle_pct'].values <= 100 + 1e-9
+    return float(np.max(d['activation'].values[one]))
 
 def passive_work_for(name, pas):
     return pas.get(PASSIVE_KEY.get(name, "fl"))
@@ -1195,6 +1332,8 @@ def build_timeseries_df():
         rd = r['sim_data']
         df[f"{name}_excitation"] = rd['excitation'].values
         df[f"{name}_activation"] = rd['activation'].values
+        if 'calcium' in rd:
+            df[f"{name}_calcium_rel"] = rd['calcium'].values
         df[f"{name}_force_N"] = rd['force_total'].values
         df[f"{name}_power_W"] = rd['power'].values
         if 'fiber_length_mm' in rd:
@@ -1216,9 +1355,10 @@ def build_summary_rows():
         ("Max isometric force (N)", input.max_isometric_force()),
         ("Max velocity (fiber lengths/s)", input.max_velocity()),
         ("Force-velocity curvature", input.force_velocity_curvature()),
-        ("Activation time (ms)", input.activation_time()),
-        ("Deactivation time (ms)", input.deactivation_time()),
-        ("Activation level", round(current_activation(), 4)),
+        ("Activation dynamics", ACT_MODELS[current_act_model()]),
+        ("Ca2+ rise time constant 1/m (ms)" if is_hatze() else "Activation time (ms)", input.activation_time()),
+        ("Ca2+ decay time constant 1/m (ms)" if is_hatze() else "Deactivation time (ms)", input.deactivation_time()),
+        ("Stimulation STIM" if is_hatze() else "Activation level", round(current_activation(), 4)),
         ("Optimize onset/offset", "yes" if input.optimize() else "no"),
     ]
     if opt is not None:
@@ -1227,13 +1367,16 @@ def build_summary_rows():
     if fatigue_enabled():
         settings += [("Fatigued max isometric force (N), active force only", input.fat_F0()),
                      ("Fatigued active-force scale (fatigued / baseline F0)", round(fat_active_scale(), 4)),
-                     ("Fatigued deactivation time (ms)", input.fat_tau_d()),
-                     ("Fatigued activation level", round(current_fat_activation(), 4)),
+                     ("Fatigued Ca2+ decay time constant (ms)" if is_hatze() else "Fatigued deactivation time (ms)", input.fat_tau_d()),
+                     ("Fatigued stimulation STIM" if is_hatze() else "Fatigued activation level", round(current_fat_activation(), 4)),
                      ("Fatigued activation set by", "matching baseline mean power" if fat_match_on() else "slider")]
         fat_opt = run_fatigue()[1]
         if fat_opt is not None:
             settings += [("Fatigued optimized onset (% of cycle)", fat_opt['best_onset']),
                          ("Fatigued optimized offset (% of cycle)", fat_opt['best_offset'])]
+    if is_hatze():
+        settings += [("Hatze c", HZ_C), ("Hatze eta", HZ_ETA), ("Hatze q0", HZ_Q0), ("Hatze k", HZ_K),
+                     ("Length-dependent Ca2+ sensitivity", "on" if current_act_model() == "hatze" else "off")]
     rows = [["Setting", "Value"]] + [[k, v] for k, v in settings]
     rows.append([])
     header_rows = [0, len(rows)]
@@ -1252,7 +1395,9 @@ def build_summary_rows():
                 [round(float(r['work_actual']) - p, 4) if p is not None else "" for (_, r, _), p in zip(present, pw)])
     rows.append(["Active Power (W)"] +
                 [round((float(r['work_actual']) - p) * f, 4) if p is not None else "" for (_, r, _), p in zip(present, pw)])
-    rows.append(["Activation level"] + [round(float(a), 4) for _, _, a in present])
+    rows.append(["Stimulation STIM" if is_hatze() else "Activation level"] + [round(float(a), 4) for _, _, a in present])
+    rows.append(["Peak activation (active state) in cycle"] +
+                [round(float(peak_activation(r)), 4) for _, r, _ in present])
     return rows, header_rows
 
 # Minimal .xlsx writer (an .xlsx file is a zip of XML parts). Used instead of an
@@ -1447,7 +1592,15 @@ with ui.sidebar(open="desktop", width="320px"):
             with ui.panel_conditional("input.model === 'thelen_ct'"):
                 ui.input_numeric("tendon_slack", "Tendon slack length (m)", value=0.157, step=0.001)
             with ui.panel_conditional("input.model !== 'legacy'"):
+                ui.input_select("act_model", "Activation dynamics", ACT_MODELS, selected="thelen")
+            with ui.panel_conditional("input.model !== 'legacy' && input.act_model === 'thelen'"):
                 ui.input_numeric("min_act", "Minimum activation", value=0.004, step=0.001, min=0.0001, max=0.1)
+            with ui.panel_conditional("input.model !== 'legacy' && input.act_model !== 'thelen'"):
+                ui.p("Hatze (1981) parameters from Kistemaker et al. (2005), Table 1: m = 11.25 s⁻¹ "
+                     "(1/m = 88.9 ms), c = 1.373×10⁻⁴, η = 52,700, q₀ = 0.005, k = 2.90. "
+                     "The activation slider sets STIM; the time constants below are 1/m for Ca²⁺ "
+                     "rise and decay.",
+                     style="color:#666; font-size:0.8em; margin: -4px 0 8px 0;")
             ui.input_slider("onset", "Onset (% of cycle)", min=0, max=30, value=22, step=0.1),
             ui.input_slider("offset", "Offset (% of cycle)", min=25, max=75, value=66, step=0.1),
             ui.input_slider("excursion", "Excursion amplitude (mm)", min=1, max=40, value=20),
@@ -1465,7 +1618,7 @@ with ui.sidebar(open="desktop", width="320px"):
                 e = _exact_act()
                 if e is None or abs(current_activation() - e['exact']) > 1e-9:
                     return ui.div()
-                return ui.p(f"Using exact activation {e['exact']:.3f} from the power search "
+                return ui.p(f"Using exact {act_word()} {e['exact']:.3f} from the power search "
                             "(move the slider to override).",
                             style="color:#0d47a1; font-size:0.8em; margin:-8px 0 8px 0;")
 
@@ -1496,7 +1649,7 @@ with ui.sidebar(open="desktop", width="320px"):
                     e = _exact_act_fat()
                     if e is None or abs(current_fat_activation() - e['exact']) > 1e-9:
                         return ui.div()
-                    return ui.p(f"Using exact activation {e['exact']:.3f} from the power search "
+                    return ui.p(f"Using exact {act_word()} {e['exact']:.3f} from the power search "
                                 "(move the slider to override).",
                                 style="color:#0d47a1; font-size:0.8em; margin:-8px 0 8px 0;")
 
@@ -1522,13 +1675,13 @@ with ui.sidebar(open="desktop", width="320px"):
                     timing = (f"optimized onset/offset {r['onset']:.1f}% / {r['offset']:.1f}%"
                               if res['use_opt'] else f"onset/offset {r['onset']:.1f}% / {r['offset']:.1f}%")
                     if r['found']:
-                        msg = (f"{label}: activation {r['act']:.3f} gives {r['power']:.1f} W "
+                        msg = (f"{label}: {act_word()} {r['act']:.3f} gives {r['power']:.1f} W "
                                f"(target {res['target']:g} W) with {timing}.")
                         color = "#1b5e20"
                     else:
                         msg = (f"{label}: {res['target']:g} W can't be reached; mean power ranges from "
                                f"{r['pmin']:.1f} to {r['pmax']:.1f} W across activation 0.1-1.0. "
-                               f"Closest: activation {r['act']:.3f} gives {r['power']:.1f} W.")
+                               f"Closest: {act_word()} {r['act']:.3f} gives {r['power']:.1f} W.")
                         color = "#b71c1c"
                     if stale:
                         msg += " (Settings changed since this search.)"
@@ -1544,7 +1697,7 @@ with ui.sidebar(open="desktop", width="320px"):
                                           current_fat_activation() if fatigue_enabled() else None))
                     if res['found'] and fat['found'] and res['act'] > 0:
                         pct = 100 * (fat['act'] / res['act'] - 1)
-                        parts.append(ui.p(f"Fatigued needs {pct:+.1f}% activation relative to baseline "
+                        parts.append(ui.p(f"Fatigued needs {pct:+.1f}% {act_word()} relative to baseline "
                                           f"(ratio {fat['act'] / res['act']:.3f}) for the same power.",
                                           style="font-size:0.85em; font-weight:bold; margin:6px 0 0 0;"))
                 return ui.div(*parts)
@@ -1630,7 +1783,10 @@ with ui.card():
                         rows.append(["Active Power (W)"] +
                                     [round((float(r['work_actual']) - p) * f, 1) if p is not None else "\u2014"
                                      for (_, r, _), p in zip(present, pw)])
-                        rows.append(["Activation level"] + [f"{a:.3f}" for _, _, a in present])
+                        rows.append(["Stimulation (STIM)" if is_hatze() else "Activation level"] +
+                                    [f"{a:.3f}" for _, _, a in present])
+                        rows.append(["Peak activation (active state)"] +
+                                    [f"{peak_activation(r):.3f}" for _, r, _ in present])
                         th = "style='padding:8px 14px; border:1px solid #ccc; background:#f0f0f0; font-weight:bold; text-align:center; white-space:nowrap;'"
                         td = "style='padding:8px 14px; border:1px solid #ccc; text-align:center;'"
                         td_left = "style='padding:8px 14px; border:1px solid #ccc; text-align:left; white-space:nowrap;'"
